@@ -1,0 +1,144 @@
+{
+  "game": "gs",
+  "mode": "theater",
+  "scheduleId": 31,
+  "start": "2026-11-01 04:00:00",
+  "end": "2026-12-01 03:59:59",
+  "avatarConfigId": 29,
+  "openAvatars": [
+    {
+      "id": 10000035,
+      "name": "七七",
+      "star": 5,
+      "elem": "cryo",
+      "weapon": "sword"
+    },
+    {
+      "id": 10000150,
+      "name": "奥黛塔",
+      "star": 5,
+      "elem": "cryo",
+      "weapon": "sword"
+    },
+    {
+      "id": 10000143,
+      "name": "薇斯纳",
+      "star": 5,
+      "elem": "anemo",
+      "weapon": "sword"
+    },
+    {
+      "id": 10000124,
+      "name": "雅珂达",
+      "star": 4,
+      "elem": "anemo",
+      "weapon": "bow"
+    }
+  ],
+  "guestAvatars": [
+    {
+      "id": 10000060,
+      "name": "夜兰",
+      "star": 5,
+      "elem": "hydro",
+      "weapon": "bow"
+    },
+    {
+      "id": 10000121,
+      "name": "爱诺",
+      "star": 4,
+      "elem": "hydro",
+      "weapon": "claymore"
+    },
+    {
+      "id": 10000120,
+      "name": "菲林斯",
+      "star": 5,
+      "elem": "electro",
+      "weapon": "polearm"
+    },
+    {
+      "id": 10000031,
+      "name": "菲谢尔",
+      "star": 4,
+      "elem": "electro",
+      "weapon": "bow"
+    },
+    {
+      "id": 10000030,
+      "name": "钟离",
+      "star": 5,
+      "elem": "geo",
+      "weapon": "polearm"
+    },
+    {
+      "id": 10000100,
+      "name": "卡齐娜",
+      "star": 4,
+      "elem": "geo",
+      "weapon": "polearm"
+    }
+  ],
+  "trialAvatarIds": [
+    1054115,
+    1054116,
+    1054117,
+    1054118
+  ],
+  "stages": [
+    {
+      "levelId": 125,
+      "tag": 21,
+      "monsterPreviewId": 20,
+      "bossTitleHash": 1432010436,
+      "bossDescHash": 4284515270
+    },
+    {
+      "levelId": 126,
+      "tag": 210,
+      "monsterPreviewId": 9,
+      "bossTitleHash": 3660172044,
+      "bossDescHash": 3054362270
+    },
+    {
+      "levelId": 127,
+      "tag": 22,
+      "monsterPreviewId": 1,
+      "bossTitleHash": 718490380,
+      "bossDescHash": 4104847910
+    },
+    {
+      "levelId": 128,
+      "tag": 22,
+      "monsterPreviewId": 3,
+      "bossTitleHash": 272839604,
+      "bossDescHash": 520431118
+    },
+    {
+      "levelId": 129,
+      "tag": 22,
+      "monsterPreviewId": 17,
+      "bossTitleHash": 2552840156,
+      "bossDescHash": 1035342734
+    }
+  ],
+  "unresolved": {
+    "avatarConfigExtra": [
+      6143,
+      6206,
+      6204,
+      6107,
+      6144,
+      6188
+    ],
+    "avatarConfigFlags": [
+      3,
+      5,
+      8,
+      0
+    ],
+    "note": "bossTitleHash 无法用 TextMap 解出（字段被混淆），每幕敌人名需另建 levelId→敌人 映射"
+  },
+  "source": "https://github.com/DimbreathBot/AnimeGameData (main)",
+  "generatedAt": "2026-10-21T09:22:15.657Z"
+}

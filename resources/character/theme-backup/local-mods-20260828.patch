@@ -1,0 +1,583 @@
+diff --git a/apps/character/AvatarCard.js b/apps/character/AvatarCard.js
+index adbc347e..2b2d773b 100644
+--- a/apps/character/AvatarCard.js
++++ b/apps/character/AvatarCard.js
+@@ -84,6 +84,7 @@ let Avatar = {
+       saveId: uid,
+       uid,
+       bg,
++      bodyClass: 'card-page',
+       widthStyle: `<style>html,body,#container{width:${width}px} ${imgCss}</style>`,
+       mode: bg.mode,
+       custom,
+diff --git a/apps/help/Help.js b/apps/help/Help.js
+index e2acf97a..193723a0 100644
+--- a/apps/help/Help.js
++++ b/apps/help/Help.js
+@@ -62,7 +62,8 @@ const Help = {
+       helpCfg: helpConfig,
+       helpGroup,
+       ...themeData,
+-      element: 'default'
++      element: 'default',
++      bodyClass: 'help-page'
+     }, { e, scale: 1.2 })
+   },
+ 
+@@ -70,7 +71,8 @@ const Help = {
+     return await Common.render('help/version-info', {
+       currentVersion: Version.version,
+       changelogs: Version.changelogs,
+-      elem: 'cryo'
++      elem: 'cryo',
++      bodyClass: 'help-page'
+     }, { e, scale: 1.2 })
+   }
+ }
+diff --git a/apps/profile.js b/apps/profile.js
+index 47f9f39d..9c3d0a09 100644
+--- a/apps/profile.js
++++ b/apps/profile.js
+@@ -23,13 +23,13 @@ app.reg({
+ 
+   profileDetail: {
+     name: '角色面板',
+-    fn: ProfileDetail.detail,
++    fn: (...args) => ProfileDetail.detail(...args),
+     rule: /^#*([^#]+)\s*(详细|详情|面板|面版|圣遗物|遗器|武器[1-7]?|伤害([1-9]+\d*)?)\s*(\d{9,10})*(.*[换变改].*)?$/
+   },
+ 
+   profileChange: {
+     name: '角色面板计算',
+-    fn: ProfileDetail.detail,
++    fn: (...args) => ProfileDetail.detail(...args),
+     rule: /^#.+换.+$/
+   },
+ 
+diff --git a/apps/profile/ProfileDetail.js b/apps/profile/ProfileDetail.js
+index d9c6107c..57da453f 100644
+--- a/apps/profile/ProfileDetail.js
++++ b/apps/profile/ProfileDetail.js
+@@ -3,13 +3,12 @@ import { getTargetUid, getProfileRefresh } from './ProfileCommon.js'
+ import ProfileList from './ProfileList.js'
+ import { Cfg, Common, Data, Format } from '#miao'
+ import { Button, MysApi, ProfileRank, Character, Weapon, Artifact } from '#miao.models'
+-
+ import ProfileChange from './ProfileChange.js'
+ import { profileArtis } from './ProfileArtis.js'
+ import { ProfileWeapon } from './ProfileWeapon.js'
+ 
+ let { diyCfg } = await Data.importCfg('profile')
+-
++let profile = false
+ // 查看当前角色
+ let ProfileDetail = {
+   async detail (e) {
+@@ -24,7 +23,6 @@ let ProfileDetail = {
+     let profileChange = false
+     let changeMsg = msg
+     let pc = ProfileChange.matchMsg(msg)
+-
+     if (pc && pc.char && pc.change) {
+       if (!Cfg.get('profileChange')) {
+         e.reply('面板替换功能已禁用...')
+@@ -316,4 +314,4 @@ let ProfileDetail = {
+   }
+ }
+ 
+-export default ProfileDetail
++export default ProfileDetail
+\ No newline at end of file
+diff --git a/apps/profile/ProfileRank.js b/apps/profile/ProfileRank.js
+index 911ecb1c..9fa7df7e 100644
+--- a/apps/profile/ProfileRank.js
++++ b/apps/profile/ProfileRank.js
+@@ -2,8 +2,138 @@ import ProfileDetail from './ProfileDetail.js'
+ import { Data, Common, Format, Cfg } from '#miao'
+ import { Button, Character, ProfileRank, ProfileDmg, Player } from '#miao.models'
+ import lodash from 'lodash'
++const CharRank = {
++  async renderCharRankList ({ e, uids, char, mode, groupId }) {
++    let list = []
++    for (let ds of uids) {
++      let uid = ds.uid || ds.value
++      let player = Player.create(uid, e.isSr ? 'sr' : 'gs')
++      let avatar = player.getAvatar(ds.charId || char.id)
++      if (!avatar) {
++        continue
++      }
++      let profile = avatar.getProfile()
++
++      if (profile) {
++        let profileRank = await ProfileRank.create({ groupId, uid })
++        let data = await profileRank.getRank(profile, true)
++        let mark = data?.mark?.data
++        let tmp = {
++          uid,
++          isMax: !char,
++          ...avatar.getData('id,star,name,sName,level,fetter,cons,weapon,elem,talent,artisSet,imgs'),
++          artisMark: Data.getData(mark, 'mark,markClass,valid,crit')
++        }
++        let dmg = data?.dmg?.data
++        if (dmg && dmg.avg) {
++          let title = dmg.title
++          // 稍微缩短下title
++          if (title.length > 10) {
++            title = title.replace(/[ ·]*/g, '')
++          }
++          title = title.length > 10 ? title.replace(/伤害$/, '') : title
++          let tmpAvg = dmg.type !== 'text' ? Format.comma(dmg.avg, 1) : dmg.avg
++          tmp.dmg = {
++            title,
++            avg: tmpAvg,
++            rank: data.dmg.rank
++          }
++        }
++        if (uid) {
++          let userInfo = await ProfileRank.getUidInfo(uid)
++          try {
++            if (userInfo?.qq && e?.group?.pickMember) {
++              let member = e.group.pickMember(userInfo.qq)
++              if (member?.getAvatarUrl) {
++                let img = await member.getAvatarUrl()
++                if (img) {
++                  tmp.qqFace = img
++                }
++              }
++            }
++          } catch (e) {
++            // console.log(e)
++          }
++        }
++
++        if (mode === 'crit') {
++          tmp._mark = mark?._crit * 6.6044 || 0
++        } else if (mode === 'valid') {
++          tmp._mark = mark?._valid || 0
++        } else {
++          tmp._mark = mark?._mark || 0
++        }
++        tmp._formatmark = Format.comma(tmp._mark, 1)
++        tmp._dmg = (0 - tmp.dmg?.rank) || 0
++        tmp._star = 5 - tmp.star
++        list.push(tmp)
++      }
++    }
++    let title
++    if (char) {
++      let modeTitleMap = {}
++      if (e.isSr) {
++        modeTitleMap = {
++          dmg: '',
++          mark: '遗器评分',
++          crit: '双爆副词条',
++          valid: '加权有效词条'
++        }
++      } else {
++        modeTitleMap = {
++          dmg: '',
++          mark: '圣遗物评分',
++          crit: '双爆副词条',
++          valid: '加权有效词条'
++        }
++      }
++
++      // 特殊处理开拓者的情况
++      let titleName = {
++        穹·毁灭: '开拓者·毁灭',
++        星·毁灭: '开拓者·毁灭',
++        穹·存护: '开拓者·存护',
++        星·存护: '开拓者·存护',
++        穹·同谐: '开拓者·同谐',
++        星·同谐: '开拓者·同谐',
++        穹·记忆: '开拓者·记忆',
++        星·记忆: '开拓者·记忆',
++        穹·欢愉: '开拓者·欢愉',
++        星·欢愉: '开拓者·欢愉'
++      }
++      if (titleName[char.name]) {
++        title = `${e.isSr ? '*' : '#'}${titleName[char.name]}${modeTitleMap[mode]}排行`
++      } else {
++        title = `${e.isSr ? '*' : '#'}${char.name}${modeTitleMap[mode]}排行`
++      }
++      list = lodash.sortBy(list, mode === 'dmg' ? '_dmg' : '_mark').reverse()
++    } else {
++      title = `${e.isSr ? '*' : '#'}${mode === 'mark' ? '最高分' : '最强'}排行`
++      list = lodash.sortBy(list, ['uid', '_star', 'id'])
++    }
+ 
+-export async function groupRank(e) {
++    const isMemosprite = e.isSr && char.weaponType === '记忆'
++    const isJoy = e.isSr && char.weaponType === '欢愉'
++    const bodyContainerStyle = `<style>body .container {width: ${isMemosprite || isJoy ? 970 : e.isSr ? 900 : 820}px;}</style>`
++    const rankCfg = await ProfileRank.getGroupCfg(groupId)
++    // 渲染图像
++    return e.reply([await Common.render('character/rank-profile-list', {
++      save_id: char.id,
++      game: e.isSr ? 'sr' : 'gs',
++      isMemosprite,
++      isJoy,
++      bodyContainerStyle,
++      list,
++      title,
++      elem: char.elem,
++      bodyClass: `char-${char.name}`,
++      rankCfg,
++      mode,
++      pageGotoParams: { waitUntil: 'networkidle2' }
++    }, { e, scale: 1.4, retType: 'base64' }), new Button(e).profile(char)])
++  }
++}
++export async function groupRank (e) {
+   const groupRank = Common.cfg('groupRank')
+   let msg = e.original_msg || e.msg
+   let type = ''
+@@ -79,7 +209,7 @@ export async function groupRank(e) {
+         uids = await ProfileRank.getGroupMaxUidList(groupId, mode, game)
+       }
+       if (uids.length > 0) {
+-        return renderCharRankList({ e, uids, char, mode, groupId })
++        return CharRank.renderCharRankList({ e, uids, char, mode, groupId })
+       } else {
+         if (e.isSr) {
+           e.reply(['暂无排名：请通过【*面板】查看角色面板以更新排名信息...', new Button(e).profile(char)])
+@@ -92,7 +222,7 @@ export async function groupRank(e) {
+   }
+ }
+ 
+-export async function resetRank(e) {
++export async function resetRank (e) {
+   let groupId = e.group_id
+   if (!groupId) {
+     return true
+@@ -106,9 +236,8 @@ export async function resetRank(e) {
+   let name = msg.replace(/(#|星铁|重置|重设|排名|排行|群|群内|面板|详情|面版)/g, '').trim()
+   let charId = ''
+   let charName = '全部角色'
+-  let char
+   if (name) {
+-    char = Character.get(name, game)
++    let char = Character.get(name, game)
+     if (!char) {
+       e.reply(`重置排名失败，角色：${name}不存在`)
+       return true
+@@ -125,7 +254,7 @@ export async function resetRank(e) {
+  * @param e
+  * @returns {Promise<boolean>}
+  */
+-export async function refreshRank(e) {
++export async function refreshRank (e) {
+   let groupId = e.group_id || ''
+   if (!groupId) {
+     return true
+@@ -160,7 +289,7 @@ export async function refreshRank(e) {
+   e.reply(`本群排名已刷新，共刷新${count}个UID数据...`)
+ }
+ 
+-export async function manageRank(e) {
++export async function manageRank (e) {
+   let groupId = e.group_id
+   if (!groupId) {
+     return true
+@@ -178,132 +307,4 @@ export async function manageRank(e) {
+   }
+ }
+ 
+-async function renderCharRankList({ e, uids, char, mode, groupId }) {
+-  let list = []
+-  for (let ds of uids) {
+-    let uid = ds.uid || ds.value
+-    let player = Player.create(uid, e.isSr ? 'sr' : 'gs')
+-    let avatar = player.getAvatar(ds.charId || char.id)
+-    if (!avatar) {
+-      continue
+-    }
+-    let profile = avatar.getProfile()
+-
+-    if (profile) {
+-      let profileRank = await ProfileRank.create({ groupId, uid })
+-      let data = await profileRank.getRank(profile, true)
+-      let mark = data?.mark?.data
+-      let tmp = {
+-        uid,
+-        isMax: !char,
+-        ...avatar.getData('id,star,name,sName,level,fetter,cons,weapon,elem,talent,artisSet,imgs'),
+-        artisMark: Data.getData(mark, 'mark,markClass,valid,crit')
+-      }
+-      let dmg = data?.dmg?.data
+-      if (dmg && dmg.avg) {
+-        let title = dmg.title
+-        // 稍微缩短下title
+-        if (title.length > 10) {
+-          title = title.replace(/[ ·]*/g, '')
+-        }
+-        title = title.length > 10 ? title.replace(/伤害$/, '') : title
+-        let tmpAvg = dmg.type !== 'text' ? Format.comma(dmg.avg, 1) : dmg.avg
+-        tmp.dmg = {
+-          title,
+-          avg: tmpAvg,
+-          rank: data.dmg.rank
+-        }
+-      }
+-      if (uid) {
+-        let userInfo = await ProfileRank.getUidInfo(uid)
+-        try {
+-          if (userInfo?.qq && e?.group?.pickMember) {
+-            let member = e.group.pickMember(userInfo.qq)
+-            if (member?.getAvatarUrl) {
+-              let img = await member.getAvatarUrl()
+-              if (img) {
+-                tmp.qqFace = img
+-              }
+-            }
+-          }
+-        } catch (e) {
+-          // console.log(e)
+-        }
+-      }
+-
+-      if (mode === 'crit') {
+-        tmp._mark = mark?._crit * 6.6044 || 0
+-      } else if (mode === 'valid') {
+-        tmp._mark = mark?._valid || 0
+-      } else {
+-        tmp._mark = mark?._mark || 0
+-      }
+-      tmp._formatmark = Format.comma(tmp._mark, 1)
+-      tmp._dmg = (0 - tmp.dmg?.rank) || 0
+-      tmp._star = 5 - tmp.star
+-      list.push(tmp)
+-    }
+-  }
+-  let title
+-  if (char) {
+-    let modeTitleMap = {}
+-    if (e.isSr) {
+-      modeTitleMap = {
+-        dmg: '',
+-        mark: '遗器评分',
+-        crit: '双爆副词条',
+-        valid: '加权有效词条'
+-      }
+-    } else {
+-      modeTitleMap = {
+-        dmg: '',
+-        mark: '圣遗物评分',
+-        crit: '双爆副词条',
+-        valid: '加权有效词条'
+-      }
+-    }
+-
+-    // 特殊处理开拓者的情况
+-    let titleName = {
+-      穹·毁灭: '开拓者·毁灭',
+-      星·毁灭: '开拓者·毁灭',
+-      穹·存护: '开拓者·存护',
+-      星·存护: '开拓者·存护',
+-      穹·同谐: '开拓者·同谐',
+-      星·同谐: '开拓者·同谐',
+-      穹·记忆: '开拓者·记忆',
+-      星·记忆: '开拓者·记忆',
+-      穹·欢愉: '开拓者·欢愉',
+-      星·欢愉: '开拓者·欢愉'
+-    }
+-    if (titleName[char.name]) {
+-      title = `${e.isSr ? '*' : '#'}${titleName[char.name]}${modeTitleMap[mode]}排行`
+-    } else {
+-      title = `${e.isSr ? '*' : '#'}${char.name}${modeTitleMap[mode]}排行`
+-    }
+-    list = lodash.sortBy(list, mode === 'dmg' ? '_dmg' : '_mark').reverse()
+-  } else {
+-    title = `${e.isSr ? '*' : '#'}${mode === 'mark' ? '最高分' : '最强'}排行`
+-    list = lodash.sortBy(list, ['uid', '_star', 'id'])
+-  }
+-
+-  const isMemosprite = e.isSr && char.weaponType === '记忆'
+-  const isJoy = e.isSr && char.weaponType === '欢愉'
+-  const bodyContainerStyle = `<style>body .container {width: ${isMemosprite || isJoy ? 970 : e.isSr ? 900 : 820}px;}</style>`
+-  const rankCfg = await ProfileRank.getGroupCfg(groupId)
+-  // 渲染图像
+-  return e.reply([await Common.render('character/rank-profile-list', {
+-    save_id: char.id,
+-    game: e.isSr ? 'sr' : 'gs',
+-    isMemosprite,
+-    isJoy,
+-    bodyContainerStyle,
+-    list,
+-    title,
+-    elem: char.elem,
+-    bodyClass: `char-${char.name}`,
+-    rankCfg,
+-    mode,
+-    pageGotoParams: { waitUntil: 'networkidle2' }
+-  }, { e, scale: 1.4, retType: 'base64' }), new Button(e).profile(char)])
+-}
++export default CharRank
+\ No newline at end of file
+diff --git a/resources/character/character-card.html b/resources/character/character-card.html
+index df8eac68..5ba68e45 100644
+--- a/resources/character/character-card.html
++++ b/resources/character/character-card.html
+@@ -90,7 +90,7 @@
+   <div class="no-info">未能获取到角色信息，请将角色放置在米游社角色展柜中</div>
+   {{/if}}
+   {{/if}}
+-  <div><img src="{{_res_path}}{{bg.img}}" title="{{name}}" class="bg"></div>
++  <div><img src="{{_res_path}}{{bg.img}}" title="{{name}}" class="bg" onerror="this.style.display='none'"></div>
+ </div>
+ 
+ {{/block}}
+\ No newline at end of file
+diff --git a/resources/character/profile-detail.html b/resources/character/profile-detail.html
+index ec7923ec..f768fd3c 100644
+--- a/resources/character/profile-detail.html
++++ b/resources/character/profile-detail.html
+@@ -2,6 +2,7 @@
+ 
+ {{block 'css'}}
+ <link rel="stylesheet" type="text/css" href="{{_res_path}}/character/profile-detail.css"/>
++<link rel="stylesheet" type="text/css" href="{{_res_path}}/character/blue-glass-theme.css"/>
+ {{/block}}
+ 
+ {{set weapon = data.weapon}}
+diff --git a/resources/character/rank-profile-list.html b/resources/character/rank-profile-list.html
+index 3bd578a1..fff49f5b 100644
+--- a/resources/character/rank-profile-list.html
++++ b/resources/character/rank-profile-list.html
+@@ -149,8 +149,17 @@
+       {{else}}
+       {{/if}}
+     </div>
++    {{if !noRankFlag}}
++    <div class="char-dmg line" style="width: 150px;">
++      {{if ds.dmg}}
++      <div class="dmg-title">{{ds.dmg?.rankName}}</div>
++      <div class="dmg-value">{{ds.dmg?.totalrank}}</div>
++      {{else}}
++      {{/if}}
++    </div>
++    {{/if}}
+   </div>
+   {{/each}}
+ </div>
+ 
+-{{/block}}
++{{/block}}
+\ No newline at end of file
+diff --git a/resources/common/common.css b/resources/common/common.css
+index 77aa8365..70470f3a 100644
+--- a/resources/common/common.css
++++ b/resources/common/common.css
+@@ -27,7 +27,7 @@ body {
+   font-size: 18px;
+   color: #1e1f20;
+   font-family: Number, "汉仪文黑-65W", YS, PingFangSC-Medium, "PingFang SC", sans-serif;
+-  transform: scale(1.4);
++  transform: scale(1);
+   transform-origin: 0 0;
+   width: 600px;
+ }
+diff --git a/resources/common/layout/default.html b/resources/common/layout/default.html
+index e25454eb..46dedede 100644
+--- a/resources/common/layout/default.html
++++ b/resources/common/layout/default.html
+@@ -11,6 +11,7 @@
+     <title>miao-plugin</title>
+     {{block 'css'}}
+     {{/block}}
++    <link rel="stylesheet" type="text/css" href="{{_res_path}}/character/blue-glass-theme.css"/>
+   </head>
+   <body class="elem-{{element||elem||`hydro`}} {{displayMode || mode || `default`}}-mode {{bodyClass}}" {{sys.scale}}>
+     <div class="container" id="container">
+diff --git a/resources/common/layout/elem.html b/resources/common/layout/elem.html
+index 24d47976..4ff846fe 100644
+--- a/resources/common/layout/elem.html
++++ b/resources/common/layout/elem.html
+@@ -9,8 +9,9 @@
+   <link rel="preload" href="{{_miao_path}}common/font/tttgbnumber.woff" as="font" type="font/woff">
+   <link rel="stylesheet" type="text/css" href="{{_miao_path}}common/common.css"/>
+   <title>miao-plugin</title>
+-  {{block 'css'}}
+-  {{/block}}
++    {{block 'css'}}
++    {{/block}}
++    <link rel="stylesheet" type="text/css" href="{{_res_path}}/character/blue-glass-theme.css"/>
+ </head>
+ {{set elemCls = {火:'pyro',冰:'cryo',风:'anemo',雷:'electro',量子:'quantum',虚数:'geo',物理:'sr', }[element||elem] || element || elem || 'hydro' }}
+ <body class="elem-{{elemCls}} {{displayMode || mode || `default`}}-mode {{bodyClass}}" {{sys.scale}}>
+diff --git a/resources/stat/abyss-pct.html b/resources/stat/abyss-pct.html
+index b5b7a2ef..6749416e 100644
+--- a/resources/stat/abyss-pct.html
++++ b/resources/stat/abyss-pct.html
+@@ -44,7 +44,7 @@
+       <div class="card-list">
+         {{each rank.avatars char}}
+         <div class="item star{{char.star == 4? 4:5}}">
+-          <img class="role" src="{{_res_path}}{{char.face}}"/>
++          <img class="role" src="{{_res_path}}{{char.face}}" onerror="this.style.visibility='hidden'"/>
+           <div class="num_name">{{pct(char.value)}}%</div>
+         </div>
+         {{/each}}
+diff --git a/resources/stat/abyss-summary.html b/resources/stat/abyss-summary.html
+index e47bf9af..6c92fbdd 100644
+--- a/resources/stat/abyss-summary.html
++++ b/resources/stat/abyss-summary.html
+@@ -1,4 +1,4 @@
+-<script src="../../../../../Yunzai-Botconfig/miao-diy/app/main.js"></script>{{extend defaultLayout}}
++{{extend defaultLayout}}
+ 
+ {{block 'css'}}
+ <link rel="stylesheet" type="text/css" href="{{_res_path}}/stat/common.css?v=1.0"/>
+diff --git a/resources/stat/hard-summary.html b/resources/stat/hard-summary.html
+index 2b7c0987..42c7f876 100644
+--- a/resources/stat/hard-summary.html
++++ b/resources/stat/hard-summary.html
+@@ -1,4 +1,4 @@
+-<script src="../../../../../Yunzai-Botconfig/miao-diy/app/main.js"></script>{{extend defaultLayout}}
++{{extend defaultLayout}}
+ 
+ {{block 'css'}}
+ <link rel="stylesheet" type="text/css" href="{{_res_path}}/stat/common.css?v=1.0"/>
+diff --git a/resources/stat/role-card-exchange.html b/resources/stat/role-card-exchange.html
+index 7246763c..12f05ee7 100644
+--- a/resources/stat/role-card-exchange.html
++++ b/resources/stat/role-card-exchange.html
+@@ -1,4 +1,4 @@
+-<script src="../../../../../Yunzai-Botconfig/miao-diy/app/main.js"></script>{{extend defaultLayout}}
++{{extend defaultLayout}}
+ 
+ {{block 'css'}}
+ <link rel="stylesheet" type="text/css" href="{{_res_path}}/stat/common.css?v=1.0"/>
+diff --git a/resources/stat/role-card.html b/resources/stat/role-card.html
+index 6bdff817..361e6316 100644
+--- a/resources/stat/role-card.html
++++ b/resources/stat/role-card.html
+@@ -1,4 +1,4 @@
+-<script src="../../../../../Yunzai-Botconfig/miao-diy/app/main.js"></script>{{extend defaultLayout}}
++{{extend defaultLayout}}
+ 
+ {{block 'css'}}
+ <link rel="stylesheet" type="text/css" href="{{_res_path}}/stat/common.css?v=1.0"/>
+diff --git a/resources/stat/role-summary.html b/resources/stat/role-summary.html
+index 92b592bf..ef21fe92 100644
+--- a/resources/stat/role-summary.html
++++ b/resources/stat/role-summary.html
+@@ -1,4 +1,4 @@
+-<script src="../../../../../Yunzai-Botconfig/miao-diy/app/main.js"></script>{{extend defaultLayout}}
++{{extend defaultLayout}}
+ 
+ {{block 'css'}}
+ <link rel="stylesheet" type="text/css" href="{{_res_path}}/stat/common.css?v=1.0"/>
+diff --git a/resources/wiki/calendar.html b/resources/wiki/calendar.html
+index ff440309..fd784e7b 100644
+--- a/resources/wiki/calendar.html
++++ b/resources/wiki/calendar.html
+@@ -76,7 +76,7 @@
+       {{/if}}
+       <div class="info">
+         {{if li.type === "character" && game === 'gs'}}
+-        <img src="{{_res_path}}{{li.face}}" class="character-img"/>
++        <img src="{{_res_path}}{{li.face}}" class="character-img" onerror="this.style.display='none'"/>
+         {{else if li.icon}}
+         <img src="{{li.icon}}" class="cal-icon"/>
+         {{else}}

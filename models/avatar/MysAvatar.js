@@ -1,5 +1,5 @@
 import lodash from 'lodash'
-import moment from 'moment'
+import moment from '../../components/Moment.js'
 import { Data } from '#miao'
 import { chestInfo } from '../../resources/meta-gs/info/index.js'
 import AvatarUtil from './AvatarUtil.js'
@@ -87,7 +87,8 @@ const MysAvatar = {
           if (re && re.name && posIdx[re.pos_name]) {
             artis[posIdx[re.pos_name]] = {
               name: re.name,
-              level: re.level
+              level: re.level,
+              star: re.rarity || 5
             }
           }
         })

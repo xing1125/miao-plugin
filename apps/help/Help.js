@@ -46,12 +46,17 @@ const Help = {
 
       lodash.forEach(group.list, (help) => {
         let icon = help.icon * 1
-        if (!icon) {
-          help.css = 'display:none'
-        } else {
+        if (icon) {
           let x = (icon - 1) % 10
           let y = (icon - x - 1) / 10
           help.css = `background-position:-${x * 50}px -${y * 50}px`
+        } else if (typeof help.icon === 'string' && /^[a-z0-9_-]+$/i.test(help.icon)) {
+          // 插件自带命名图标（如意识纪元 yijing-icons/<name>.png）。
+          // {{_res_path}} 由 help/index.html 遍历 helpGroup[].list[].css 替换为绝对资源路径
+          // （渲染 HTML 落在 temp 目录，file:// 下相对路径会 404，必须用 pluResPath 绝对地址）
+          help.css = `background:url({{_res_path}}/help/yijing-icons/${help.icon}.png) center/contain no-repeat`
+        } else {
+          help.css = 'display:none'
         }
       })
 

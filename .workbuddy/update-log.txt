@@ -1,0 +1,118 @@
+================ Atlas ================
+分支=master 上游=origin/master
+Already up to date.
+ℹ 已是最新(无变更)
+================ DF-Plugin ================
+分支=v2 上游=origin/v2
+Already up to date.
+ℹ 已是最新(无变更)
+================ Guoba-Plugin ================
+分支=master 上游=origin/master
+Already up to date.
+ℹ 已是最新(无变更)
+================ ZZZ-Plugin ================
+分支=main 上游=origin/main
+Already up to date.
+ℹ 已是最新(无变更)
+================ ark-plugin ================
+分支=main 上游=origin/main
+Already up to date.
+ℹ 已是最新(无变更)
+================ liangshi-calc ================
+分支=master 上游=origin/master
+Already up to date.
+ℹ 已是最新(无变更)
+================ miao-plugin ================
+分支=master 上游=origin/master
+From https://gitcode.com/TimeRainStarSky/miao-plugin
+   a9026915..45509426  master     -> origin/master
+Updating files:  53% (37/69)Updating files:  55% (38/69)Updating files:  56% (39/69)Updating files:  57% (40/69)Updating files:  59% (41/69)Updating files:  60% (42/69)Updating files:  62% (43/69)Updating files:  63% (44/69)Updating files:  65% (45/69)Updating files:  66% (46/69)Updating files:  68% (47/69)Updating files:  69% (48/69)Updating files:  71% (49/69)Updating files:  72% (50/69)Updating files:  73% (51/69)Updating files:  75% (52/69)Updating files:  76% (53/69)Updating files:  78% (54/69)Updating files:  79% (55/69)Updating files:  81% (56/69)Updating files:  82% (57/69)Updating files:  84% (58/69)Updating files:  85% (59/69)Updating files:  86% (60/69)Updating files:  88% (61/69)Updating files:  89% (62/69)Updating files:  91% (63/69)Updating files:  92% (64/69)Updating files:  94% (65/69)Updating files:  95% (66/69)Updating files:  97% (67/69)Updating files:  98% (68/69)Updating files: 100% (69/69)Updating files: 100% (69/69), done.
+Updating 1eaef54a..45509426
+Fast-forward
+ models/artis/ArtisMarkCfg.js                       |  6 +--
+ models/dmg/DmgMastery.js                           |  2 +-
+ .../character/\344\270\203\344\270\203/artis.js"   |  8 ++--
+ .../character/\344\270\275\350\216\216/artis.js"   |  8 ++--
+ .../\344\271\205\345\262\220\345\277\215/artis.js" |  8 ++--
+ .../character/\344\272\221\345\240\207/artis.js"   |  8 ++--
+ .../character/\344\272\224\351\203\216/artis.js"   |  6 +--
+ .../\344\274\212\345\256\211\347\217\212/artis.js" |  8 ++--
+ .../character/\344\274\212\346\263\225/artis.js"   |  8 ++--
+ .../character/\344\274\230\350\217\210/artis.js"   |  7 ---
+ .../artis.js"                                      | 28 ++++++------
+ .../character/\345\205\271\347\231\275/artis.js"   |  8 ++--
+ .../character/\345\207\257\344\272\232/artis.js"   |  6 +--
+ .../character/\345\210\273\346\231\264/artis.js"   |  6 +--
+ .../character/\345\214\227\346\226\227/artis.js"   |  6 +--
+ .../\345\217\266\346\264\233\344\272\232/artis.js" | 17 -------
+ .../artis.js"                                      |  8 ++--
+ .../\345\235\216\350\222\202\344\270\235/artis.js" |  8 ++--
+ .../\345\237\272\345\260\274\345\245\207/artis.js" |  4 +-
+ .../\345\241\224\345\210\251\351\233\205/artis.js" |  8 ++--
+ .../\345\244\217\346\262\203\350\225\276/artis.js" |  8 ++--
+ .../\345\244\217\346\264\233\350\222\202/artis.js" |  8 ++--
+ .../character/\345\244\232\350\216\211/artis.js"   |  8 ++--
+ .../character/\345\244\234\345\205\260/artis.js"   |  6 +--
+ .../character/\345\246\256\351\234\262/artis.js"   |  6 +--
+ .../\345\250\234\347\273\264\345\250\205/artis.js" |  8 ++--
+ .../\345\270\203\344\274\246\345\246\256/artis.js" |  8 ++--
+ .../\345\270\214\346\240\274\351\233\257/artis.js" |  6 +--
+ .../\345\270\214\350\257\272\345\256\201/artis.js" | 30 ++++++-------
+ .../character/\346\211\230\351\251\254/artis.js"   |  8 ++--
+ .../character/\346\227\251\346\237\232/artis.js"   |  8 ++--
+ .../character/\346\235\234\346\236\227/artis.js"   | 10 ++---
+ .../character/\346\237\257\350\216\261/artis.js"   |  8 ++--
+ .../\346\241\221\345\244\232\346\266\205/artis.js" | 24 +++++-----
+ .../artis.js"                                      |  8 ++--
+ .../calc.js"                                       |  6 +++
+ .../\347\210\261\345\217\257\350\217\262/artis.js" | 42 ++++++++---------
+ .../character/\347\210\261\350\257\272/artis.js"   |  8 ++--
+ .../\347\216\233\346\213\211\345\246\256/artis.js" |  4 +-
+ .../\347\216\233\350\226\207\345\215\241/artis.js" |  8 ++--
+ .../artis.js"                                      |  6 +--
+ .../\347\217\255\345\260\274\347\211\271/artis.js" |  6 +--
+ .../\347\220\263\345\246\256\347\211\271/artis.js" |  8 ++--
+ .../meta-gs/character/\347\220\264/artis.js"       |  8 ++--
+ .../character/\347\221\266\347\221\266/artis.js"   |  8 ++--
+ .../\347\223\246\351\233\267\350\216\216/artis.js" |  8 ++--
+ .../character/\347\224\263\351\271\244/artis.js"   |  8 ++--
+ .../character/\347\231\275\346\234\257/artis.js"   |  6 +--
+ .../character/\347\240\202\347\263\226/artis.js"   |  8 ++--
+ .../artis.js"                                      | 10 +++--
+ .../character/\347\261\263\345\215\241/artis.js"   |  8 ++--
+ .../\347\273\256\350\211\257\350\211\257/artis.js" |  8 ++--
+ .../artis.js"                                      |  8 ++--
+ .../\350\212\231\345\256\201\345\250\234/artis.js" | 16 +++----
+ .../artis.js"                                      |  6 +--
+ .../character/\350\216\253\345\250\234/artis.js"   |  8 ++--
+ .../\350\216\261\344\276\235\346\213\211/artis.js" |  8 ++--
+ .../artis.js"                                      | 28 ++++++------
+ .../\350\217\210\344\271\214\347\216\233/artis.js" | 28 ++++++------
+ .../\350\217\262\346\236\227\346\226\257/artis.js" |  8 ++--
+ .../character/\350\223\235\347\240\232/artis.js"   |  8 ++--
+ .../\350\257\272\350\211\276\345\260\224/artis.js" |  8 ++--
+ .../character/\350\265\233\350\257\272/artis.js"   | 34 +++++++-------
+ .../\350\277\252\345\245\245\345\250\234/artis.js" |  8 ++--
+ .../artis.js"                                      | 10 ++++-
+ .../character/\351\227\262\344\272\221/artis.js"   | 52 +++++++++++-----------
+ .../\351\230\277\347\275\227\345\244\217/artis.js" |  8 ++--
+ .../artis.js"                                      |  8 ++--
+ .../\351\233\205\347\217\202\350\276\276/artis.js" |  8 ++--
+ 69 files changed, 360 insertions(+), 376 deletions(-)
+ delete mode 100644 "resources/meta-gs/character/\344\274\230\350\217\210/artis.js"
+ delete mode 100644 "resources/meta-gs/character/\345\217\266\346\264\233\344\272\232/artis.js"
+✅ 已更新: 1eaef54ae83cc3723e2d27d19ff2f5c10620f2a0 -> 4550942657e4fc3964c21fed294380bf5fbf7ad6
+================ xiaofei-plugin ================
+分支=master 上游=origin/master
+Already up to date.
+ℹ 已是最新(无变更)
+================ xiaoyao-cvs-plugin ================
+分支=master 上游=origin/master
+Already up to date.
+ℹ 已是最新(无变更)
+================ yenai-plugin ================
+分支=v2 上游=origin/v2
+⚠ pull 失败(非本地改动类):
+fatal: unable to access 'https://github.com/yeyang52/yenai-plugin.git/': schannel: server closed abruptly (missing close_notify)
+ℹ 已是最新(无变更)
+================ 全部插件处理完毕 ================
