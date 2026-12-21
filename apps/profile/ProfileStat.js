@@ -1,10 +1,21 @@
-import { Common, Cfg } from '#miao'
-import { MysApi, Player, Character } from '#miao.models'
+import { Common, Cfg, Meta } from '#miao'
+import { MysApi, Player, Character, Material } from '#miao.models'
+import { FILTER_HINT, filterAndSortAvatars, getRegionNames, parseFilters } from './CharacterFilter.js'
 import moment from '../../components/Moment.js'
 import lodash from 'lodash'
 import fetch from 'node-fetch'
 import * as cheerio from 'cheerio'
 import common from '../../../../lib/common/common.js'
+
+/**
+ * 2026-11-30：统一游戏判断口径。
+ * `*` 前缀 = 星铁(sr)；`#星铁` = 星铁；其余 = 原神(gs)。
+ * miao 原生接管 `*练度统计` 后靠这里识别为星铁，不再只依赖「星铁」字样。
+ */
+function gameFromMsg (msg = '') {
+  const text = String(msg || '')
+  return text.startsWith('*') || /星铁/.test(text) ? 'sr' : 'gs'
+}
 
 const ProfileStat = {
   async stat (e) {
@@ -20,7 +31,7 @@ const ProfileStat = {
   },
 
   async refreshTalent (e) {
-    let game = /星铁/.test(e.msg) ? 'sr' : 'gs'
+    let game = gameFromMsg(e.msg)
     e.isSr = game === 'sr'
 
     let mys = await MysApi.init(e)
@@ -38,7 +49,7 @@ const ProfileStat = {
   },
 
   getStarFilterFunc(e) {
-    let msg = e.msg.replace(/#星铁|#/, '').trim()
+    let msg = e.msg.replace(/^[*#]星铁|^[#*]/, '').trim()
 
     // starFilter: 检测是否有星级筛选
     let requiredStar = 0
@@ -61,7 +72,7 @@ const ProfileStat = {
   },
 
   getElementFilterFunc(e) {
-    let msg = e.msg.replace(/#星铁|#/, '').trim()
+    let msg = e.msg.replace(/^[*#]星铁|^[#*]/, '').trim()
 
     // elementFilter: 检测是否有元素筛选
     let requiredElements = []
@@ -246,13 +257,13 @@ const ProfileStat = {
 
   getInitialCharacterInfo(initialCharacterIds) {
     let characters = lodash.compact(lodash.map(initialCharacterIds, (id) => Character.get(id)))
-    let characterNames = lodash.map(characters, (character) => character.name).join('、')
+    let characterNames = lodash.map(characters, (character) => character.displayName).join('、')
     return `开幕角色：${characterNames}`
   },
 
   getInvitationCharacterInfo(invitationCharacterIds) {
     let characters = lodash.compact(lodash.map(invitationCharacterIds, (id) => Character.get(id)))
-    let characterNames = lodash.map(characters, (character) => character.name).join('、')
+    let characterNames = lodash.map(characters, (character) => character.displayName).join('、')
     return `特邀角色：${characterNames}`
   },
 
@@ -438,10 +449,13 @@ const ProfileStat = {
   },
 
   async getOverallMazeDataFromNanokaCc() {
+    // 2026-11-30：nanoka.cc 偶尔 CDN 冷启动 15s 才响应，默认 5s 超时会 abort 导致
+    // "请求 nanoka.cc 数据库出错"。这里给该数据源单独放宽到 20s，避免偶发失败。
+    const NANOKA_TIMEOUT = 20000
     const manifest_url = 'https://static.nanoka.cc/manifest.json'
     let manifestData = false
     try {
-        manifestData = await (await ProfileStat.fetchWithTimeout(manifest_url)).json()
+        manifestData = await (await ProfileStat.fetchWithTimeout(manifest_url, { timeout: NANOKA_TIMEOUT })).json()
     } catch (error) {
         logger.error('请求失败:', error)
         return false // 直接返回以停止后续逻辑
@@ -450,7 +464,7 @@ const ProfileStat = {
     const overallMazeDataUrl = `https://static.nanoka.cc/gi/${version}/rolecombat.json`
     let overallMazeData = false
     try {
-        overallMazeData = await (await ProfileStat.fetchWithTimeout(overallMazeDataUrl)).json()
+        overallMazeData = await (await ProfileStat.fetchWithTimeout(overallMazeDataUrl, { timeout: NANOKA_TIMEOUT })).json()
     } catch (error) {
         logger.error('请求失败:', error)
         return false // 直接返回以停止后续逻辑
@@ -467,7 +481,7 @@ const ProfileStat = {
       const request_url = `https://static.nanoka.cc/gi/${overallMazeData.version}/zh/rolecombat/${mazeId + 3}.json`
       let currentRawMazeData = false
       try {
-          currentRawMazeData = await (await ProfileStat.fetchWithTimeout(request_url)).json()
+          currentRawMazeData = await (await ProfileStat.fetchWithTimeout(request_url, { timeout: 20000 })).json()
       } catch (error) {
           logger.error('请求失败:', error)
           return false // 直接返回以停止后续逻辑
@@ -577,7 +591,7 @@ const ProfileStat = {
       if (char) {
         initialAvatars.push({
           id: id,
-          name: char.name,
+          name: char.displayName,
           elem: char.elem,
           abbr: char.abbr,
           star: char.star,
@@ -646,12 +660,15 @@ const ProfileStat = {
   // 渲染
   // mode stat:练度统计 avatar:角色列表 talent:天赋统计
   async render (e, mode = 'stat', isRole = false) {
-    let game = /星铁/.test(e.msg) ? 'sr' : 'gs'
+    // 融合：保留上游 rawMsg（角色筛选 v2 依赖它），game 判断沿用本地 gameFromMsg（覆盖 `*` 前缀星铁口径）
+    const rawMsg = (e.original_msg || e.msg || '').trim()
+    let game = gameFromMsg(rawMsg)
     e.isSr = game === 'sr'
     e.game = game
 
     // 缓存时间，单位小时
-    let msg = e.msg.replace(/#星铁|#/, '').trim()
+    // 融合：msg 清洗用本地更全的正则（去 `*` / `#星铁` / `#`），作用于 rawMsg 保持一致
+    let msg = rawMsg.replace(/^[*#]星铁|^[#*]/, '').trim()
     if (msg === '角色统计' || msg === '武器统计') {
       // 暂时避让一下抽卡分析的关键词
       return false
@@ -659,6 +676,33 @@ const ProfileStat = {
 
     if (/天赋|技能/.test(msg)) {
       mode = 'talent'
+    }
+
+    let customFilters = null
+    if (mode === 'stat' && !isRole) {
+      if (e.isSr) {
+        if (/^(?:#星铁|\*)(?:面板|喵喵)?练度统计\s+/.test(rawMsg) && !/^(?:#星铁|\*)(?:面板|喵喵)?练度统计\s+[0-9\s]+$/.test(rawMsg)) {
+          return false
+        }
+      } else {
+        const statFilterMatch = /^#(?:原神)?(?:(?:面板|喵喵)?练度(?:统计|汇总|列表)|角色列表)\s+([\s\S]+)$/.exec(rawMsg)
+        if (statFilterMatch) {
+          const filters = parseFilters(statFilterMatch[1].trim(), {
+            resolveCharacter: token => Character.get(token, 'gs'),
+            regionNames: getRegionNames(Material)
+          })
+          if (!filters.hasFilter && !filters.isAll) {
+            if (filters.unknown.length) {
+              return false
+            }
+          } else if (filters.unknown.length) {
+            e.reply(`无法识别的筛选条件：${filters.unknown.join('、')}\n${FILTER_HINT}`)
+            return true
+          } else {
+            customFilters = filters
+          }
+        }
+      }
     }
 
     let mys = await MysApi.init(e)
@@ -760,10 +804,26 @@ const ProfileStat = {
 
       avatarRet = ProfileStat.mergeStart(avatarRet, initialCharacterIds)
       filterFunc = ProfileStat.getRoleFilterFunc(e, elements, invitationCharacterIds)
+      avatarRet = lodash.filter(avatarRet, filterFunc)
+    } else if (customFilters) {
+      if (customFilters.hasFilter) {
+        const wifeData = Meta.getMeta('gs', 'char')?.wifeData
+        const usefulAttr = Meta.getMeta('gs', 'arti')?.usefulAttr
+        avatarRet = filterAndSortAvatars(
+          avatarRet,
+          customFilters,
+          avatar => Character.get({ id: avatar.id, elem: avatar.elem }, 'gs') || Character.get(avatar.id, 'gs'),
+          { wifeData, usefulAttr, Material }
+        )
+        if (avatarRet.length === 0) {
+          e.reply(`没有找到符合筛选条件的角色：${customFilters.summary}`)
+          return true
+        }
+      }
     } else {
       filterFunc = ProfileStat.getFilterFunc(e)
+      avatarRet = lodash.filter(avatarRet, filterFunc)
     }
-    avatarRet = lodash.filter(avatarRet, filterFunc)
 
     let now = moment(new Date())
     if (now.hour() < 4) {
@@ -817,6 +877,9 @@ const ProfileStat = {
       face,
       mode,
       week,
+      filterSummary: customFilters?.hasFilter ? customFilters.summary : '',
+      hasArtiFilter: Boolean(customFilters?.hasArtiFilter),
+      hasRoleFilter: Boolean(customFilters?.hasRoleFilter),
       avatars: avatarRet,
       game
     }, { e, scale: 1.4, retType: 'base64' })

@@ -4,6 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
+import crypto from 'node:crypto'
 import { createRequire } from 'node:module'
 import { App, Common } from '#miao'
 import { miaoPath } from '#miao.path'
@@ -12,7 +13,10 @@ const require = createRequire(import.meta.url)
 const logger = global.logger || console
 
 const BASE = 'https://static.nanoka.cc'
-const ICON_DIR = path.resolve(miaoPath, '../../Lotus-Plugin/nanoka-atlas-backend/gallery/gi')
+// 2026-12-01 修复：原来是 '../../Lotus-Plugin/...'，从 miao-plugin 目录往上退两级
+// 会退到项目根，拼出来是 <root>/Lotus-Plugin/...（不存在），于是本地图库永远命中不了，
+// 每张怪物图都要走远程下载 —— 慢、且断网就全变占位块。
+const ICON_DIR = path.resolve(miaoPath, '../Lotus-Plugin/nanoka-atlas-backend/gallery/gi')
 const CHAR_DIR = miaoPath + '/resources/meta-gs/character'
 // 远程图标落盘缓存（渲染用 file:// 加载，避免远程图片未加载完就截图的竞态）
 const ICON_CACHE_DIR = path.join(os.tmpdir(), 'endgame-icon-cache')
@@ -67,13 +71,45 @@ const fetchJson = async (url, ttl = 30 * 60 * 1000) => {
     resp = await fetch(url, { ...opts, signal: AbortSignal.timeout(15000) })
   } catch (err) {
     const dispatcher = getProxyDispatcher()
-    if (!dispatcher) throw err
-    resp = await fetch(url, { ...opts, dispatcher, signal: AbortSignal.timeout(20000) })
+    if (!dispatcher) return fallbackFromDisk(url, err)
+    try {
+      resp = await fetch(url, { ...opts, dispatcher, signal: AbortSignal.timeout(20000) })
+    } catch (err2) {
+      return fallbackFromDisk(url, err2)
+    }
   }
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
   const data = await resp.json()
   cacheSet(url, data)
+  saveToDisk(url, data)
   return data
+}
+
+// ------------------------------------------------------------------ 落盘缓存（断网兜底）
+// 场景：nanoka 临时抽风 / 本机断网 / 代理没开 —— 以前直接抛错回「数据获取失败」。
+// 现在改用上次成功抓到的 JSON，卡片照常出，只是数据是旧的。
+const CACHE_DIR = path.join(miaoPath, 'data/endgame-cache')
+const diskFile = (url) => path.join(CACHE_DIR, crypto.createHash('md5').update(url).digest('hex') + '.json')
+
+const saveToDisk = (url, data) => {
+  try {
+    fs.mkdirSync(CACHE_DIR, { recursive: true })
+    const f = diskFile(url)
+    fs.writeFileSync(f + '.tmp', JSON.stringify({ url, at: Date.now(), data }))
+    fs.renameSync(f + '.tmp', f)
+  } catch (e) {}
+}
+
+const fallbackFromDisk = (url, err) => {
+  try {
+    const raw = JSON.parse(fs.readFileSync(diskFile(url), 'utf8'))
+    if (raw && raw.data) {
+      logger.mark(`[endgame-info] 网络失败(${err && err.message})，改用磁盘缓存（${Math.round((Date.now() - raw.at) / 60000)} 分钟前）`)
+      cacheSet(url, raw.data)
+      return raw.data
+    }
+  } catch (e) {}
+  throw err
 }
 
 const getVersion = async () => (await fetchJson(`${BASE}/manifest.json`, 60 * 60 * 1000)).gi.latest
@@ -151,10 +187,17 @@ const resolveIconOk = async (name) => {
   return ''
 }
 
+// SPRITE_PRESET → 元素：由 14 期幽境（166 场）样本反推，只保留高置信度的三个。
+// 依据：单图标单元素的强样本 —— 11001=冰(20)、11006=岩(12)、11004=雷(6)。
+// 其余 id（11002/11003/11005…）样本互相矛盾，宁可留空也不猜；
+// 11022/11024/11027/11028/11029/11034/11035 是「反应/护盾」类图标（如 {11022}元素反应），不是元素。
+const SPRITE_ELEM = { 11001: '冰', 11004: '雷', 11006: '岩' }
+
 const cleanTag = (t) => (t || '')
-  .replace(/\{SPRITE_PRESET#\d+\}/g, '')
-  .replace(/<\/?Color[^>]*>/g, '')
-  .replace(/<\/?color[^>]*>/g, '')
+  .replace(/\{SPRITE_PRESET#(\d+)\}/g, (m, id) => SPRITE_ELEM[id] || '')
+  .replace(/<\/?Color[^>]*>/gi, '')
+  .replace(/\|/g, '·')
+  .replace(/\s+/g, ' ')
   .trim()
 
 // nanoka 文本：字面 "\n" 分段；<color=#xxx> → span 着色
@@ -199,15 +242,29 @@ const buildHard = async (id, listEntry) => {
   const lv = raw.level
   const diffKey = Object.keys(lv).find(k => lv[k].difficulty_config.name === '绝境') || Object.keys(lv).pop()
   const diff = lv[diffKey]
+  // 各难度敌人一览：nanoka 里 6 档难度各有自己的怪物（常形/韧魂/极寒冰魄…），
+  // 原来只渲染「绝境」一档，低难度的敌人查不到 —— 这里把 6 档全部列出来。
+  const tiers = Object.values(lv).map(v => ({
+    name: v.difficulty_config.name,
+    lv: v.difficulty_config.level,
+    monsterLevel: v.monster_level + 1,
+    active: v === diff,
+    monsters: Object.values(v.level_config || {}).map(c => c.name)
+  }))
+  const st = statusOf(listEntry)
   return {
     template: 'stat/hard-info',
     renderData: {
       info: {
-        ...statusOf(listEntry),
+        ...st,
         scheduleId: String(raw.id),
         name: raw.name,
-        start: (listEntry && listEntry.live_begin) || raw.begin_time,
-        end: (listEntry && listEntry.live_end) || raw.end_time,
+        tiers,
+        // 测试服期次（无 live_begin）的 begin/end 是测试服时间，通常已经过期，
+        // 直接展示会让人误以为「下期就是那个时间」→ 这里只标「测试服数据」，时间留给官方公布。
+        start: st.beta ? '' : ((listEntry && listEntry.live_begin) || raw.begin_time),
+        end: st.beta ? '' : ((listEntry && listEntry.live_end) || raw.end_time),
+        timeLabel: st.beta ? '测试服数据' : st.timeLabel,
         difficulty: diff.difficulty_config.level,
         difficultyName: diff.difficulty_config.name,
         // nanoka 的 monster_level 是配置值，游戏内显示 = 配置值+1（官方百科逐档实证）
@@ -233,6 +290,31 @@ const buildHard = async (id, listEntry) => {
   }
 }
 
+// 深渊每间的通关条件（nanoka: type + cond[[档位标识, ..., 数值],...]）
+// 已见类型：
+//   TOWER_COND_CHALLENGE_LEFT_TIME_MORE_THAN  剩余时间 > N 秒   （数值在 c[1]）
+//   TOWER_COND_LEFT_HP_GREATER_THAN           守护目标血量 > N%（数值在 c[2]）
+const TOWER_COND_SPEC = {
+  TOWER_COND_CHALLENGE_LEFT_TIME_MORE_THAN: {
+    pick: (c) => c[1],
+    text: (v) => `限时 ${v.join(' / ')} 秒内通关（1★/2★/3★）`
+  },
+  TOWER_COND_LEFT_HP_GREATER_THAN: {
+    pick: (c) => c[2],
+    text: (v) => `守护目标剩余血量 > ${v.join(' / ')}%（1★/2★/3★）`
+  }
+}
+const condTextOf = (room) => {
+  const spec = TOWER_COND_SPEC[room?.type]
+  const list = room?.cond || []
+  if (!list.length) return ''
+  const pick = spec?.pick || ((c) => (Array.isArray(c) ? c[c.length - 1] : c))
+  const vals = list.map(pick).filter((v) => v !== undefined && v !== null)
+  if (!vals.length) return ''
+  if (spec) return spec.text(vals)
+  return `${String(room.type || '').replace(/^TOWER_COND_/, '')}：${vals.join(' / ')}`
+}
+
 // 深境螺旋（tower-info 模板）
 const buildTower = async (id, listEntry) => {
   const raw = await getDetail('tower', id)
@@ -255,6 +337,7 @@ const buildTower = async (id, listEntry) => {
         return {
           no: rk,
           level: r.level,
+          condText: condTextOf(r),
           first: await Promise.all((r.first || []).map(async m => ({ name: m.name, level: m.level !== undefined ? m.level : r.level, icon: await resolveIconOk(m.icon) }))),
           second: await Promise.all((r.second || []).map(async m => ({ name: m.name, level: m.level !== undefined ? m.level : r.level, icon: await resolveIconOk(m.icon) })))
         }

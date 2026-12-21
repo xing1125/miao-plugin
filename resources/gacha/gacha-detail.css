@@ -192,26 +192,20 @@
 .luck {
   --luck-color: #e4c46a;
   display: flex;
-  align-items: center;
+  align-items: stretch;
   margin: 10px 0 5px;
-  padding: 8px 10px;
   border-radius: 12px;
-  background: rgba(0, 0, 0, 0.28);
-}
-.luck .luck-face {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  object-position: center top;
-  border-radius: 10px;
-  flex: 0 0 auto;
-  border: 2px solid var(--luck-color);
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 5px 0 rgba(0, 0, 0, 0.4);
 }
 .luck .luck-main {
-  width: 150px;
+  width: 170px;
   flex-shrink: 0;
-  padding: 0 12px;
-  text-align: left;
+  padding: 12px 10px;
+  text-align: center;
+  background: rgba(0, 0, 0, 0.35);
+  border-right: 3px solid var(--luck-color);
 }
 .luck .luck-label {
   font-size: 13px;

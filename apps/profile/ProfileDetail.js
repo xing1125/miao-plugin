@@ -196,7 +196,9 @@ let ProfileDetail = {
     artisDetail.allAttr = allAttr
 
     let artisKeyTitle = Artifact.getArtisKeyTitle(game)
-    let data = profile.getData('name,abbr,cons,level,talent,dataSource,updateTime,imgs,costumeSplash')
+    let data = profile.getData('name,abbr,cons,exCons,level,talent,dataSource,updateTime,imgs,costumeSplash')
+    // 加强版本（Pro）面板沿用原角色名展示
+    data.name = char.displayName
     if (isSr) {
       let treeData = []
       let treeMap = {}
@@ -262,7 +264,13 @@ let ProfileDetail = {
       changeProfile: e._profileMsg
     }
     // 渲染图像
-    const msgRes = await e.reply([await Common.render(tplFile, renderData, { e, scale: 1.6, retType: 'base64' }), new Button(e).profile(char, uid)])
+    // wave 角色面板信息密度高、小字多，1.6x（960px 宽）放大看会发糊：
+    // 提高到 2.4x（约 1440px 宽）并把 JPEG 质量提到 96，减少小字边缘压缩噪点。
+    // 其余模板维持 1.6x，避免其它模式出图体积和耗时一起涨。
+    const renderOpts = tplFile === 'character/profile-detail-wave'
+      ? { e, scale: 2.4, quality: 96, retType: 'base64' }
+      : { e, scale: 1.6, retType: 'base64' }
+    const msgRes = await e.reply([await Common.render(tplFile, renderData, renderOpts), new Button(e).profile(char, uid)])
     if (msgRes) {
       // 如果消息发送成功，就将message_id和图片路径存起来，3小时过期
       const message_id = [e.message_id]

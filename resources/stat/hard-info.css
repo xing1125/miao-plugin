@@ -240,3 +240,38 @@
   color: rgba(211, 188, 142, 0.8);
   font-weight: normal;
 }
+
+/* ---------- 各难度敌人一览 ---------- */
+.hi-tiers {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tier-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.tier-row.on {
+  background: rgba(211, 188, 142, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(211, 188, 142, 0.35);
+}
+.tier-name {
+  flex: 0 0 44px;
+  font-size: 15px;
+  color: #d3bc8e;
+}
+.tier-lv {
+  flex: 0 0 62px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.tier-mons {
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.82);
+}

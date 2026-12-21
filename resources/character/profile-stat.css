@@ -1,6 +1,17 @@
 .head-box {
   margin-top: 0;
 }
+/* 2026-11-30 可读性修复：面板练度统计的星铁背景是浅色，common.css 的白字压浅底看不清。
+   这里仅在本模板覆盖副标题（UID/共N名角色）：改深色粗体 + 白描边，去掉黑色阴影。 */
+.head-box .label {
+  color: #2b2440 !important;
+  font-weight: 700 !important;
+  font-size: 18px !important;
+  text-shadow: 0 0 2px rgba(255, 255, 255, 0.95), 0 0 1px rgba(255, 255, 255, 0.95) !important;
+}
+.head-box .label span {
+  color: #8a5a00 !important;
+}
 .item-icon {
   width: 30px;
   height: 30px;

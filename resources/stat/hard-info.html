@@ -17,7 +17,7 @@
     <div class="hi-sched">
       <span class="hi-sched-name">{{info.name}}</span>
       {{if info.scheduleId}}<span class="hi-sched-id">期号 {{info.scheduleId}}</span>{{/if}}
-      <span class="hi-sched-time">{{if info.timeLabel}}<em class="hi-time-label">{{info.timeLabel}}</em>{{/if}}{{info.start}} 〇 {{info.end}}</span>
+      <span class="hi-sched-time">{{if info.timeLabel}}<em class="hi-time-label">{{info.timeLabel}}</em>{{/if}}{{if info.start}}{{info.start}} 〇 {{info.end}}{{else}}正式档期待官方公布{{/if}}</span>
     </div>
   </div>
 
@@ -29,6 +29,21 @@
       <li>{{@line}}</li>
       {{/each}}
     </ul>
+  </div>
+  {{/if}}
+
+  {{if info.tiers && info.tiers.length}}
+  <div class="hi-panel">
+    <div class="hi-panel-title">各难度敌人一览</div>
+    <div class="hi-tiers">
+      {{each info.tiers t}}
+      <div class="tier-row{{if t.active}} on{{/if}}">
+        <span class="tier-name">{{t.name}}</span>
+        <span class="tier-lv">Lv.{{t.monsterLevel}}</span>
+        <span class="tier-mons">{{t.monsters.join(' · ')}}</span>
+      </div>
+      {{/each}}
+    </div>
   </div>
   {{/if}}
 

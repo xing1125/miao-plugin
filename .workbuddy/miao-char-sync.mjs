@@ -155,29 +155,71 @@ function collectCandidates (raw, id, { promoOnly = false } = {}) {
   return out.slice(0, 4)
 }
 
-// 备选真·立绘图源：Ambr (gi.yatta.moe) 免费、无需鉴权；Hakush 宣发不足时补足真·立绘。
-// ⚠️ 字段名按 Ambr v2 公开 API 推断（images.gachasplash/splash/figure/card/namecardbackground），首次实跑后按需微调。
-const AMBR = 'https://gi.yatta.moe/api/v2/characters'
-const ALT_ART_KEYS = ['gachasplash', 'splash', 'figure', 'card', 'namecardbackground']
+// 备选真·立绘图源：Ambr (gi.yatta.moe) 免费、无需鉴权。
+// 2026-12-13 修正：① 端点是 /api/v2/chs/avatar/<id>（原 /api/v2/characters 是错的，恒 404）；
+//   ② Ambr 的角色 JSON 只有 icon（形如 UI_AvatarIcon_Vodyanitsa），真图在 yatta 的 UI 资源目录，
+//   按内部名而不是数字 id 命名 → 用 icon 反推内部名再拼资源 URL。
+//   实测：UI_Gacha_AvatarImg_<内部名>.png = 卡池大立绘（真立绘，~1MB）；UI_AvatarIcon[_Side] 为图标兜底。
+const AMBR_LIST = 'https://gi.yatta.moe/api/v2/chs/avatar'
+const AMBR_ONE = `${AMBR_LIST}/`
+const YATTA_UI = 'https://gi.yatta.moe/assets/UI'
 
-async function collectAltCandidates (id) {
+/** Ambr 角色索引（id → {icon,name}），失败返回空 Map，只拉一次 */
+let _ambrIndex = null
+async function ambrIndex () {
+  if (_ambrIndex) return _ambrIndex
+  _ambrIndex = new Map()
   try {
-    const ctrl = new AbortController()
-    const t = setTimeout(() => ctrl.abort(), 20000)
-    const r = await fetch(`${AMBR}/${id}`, { signal: ctrl.signal, headers: { 'Accept-Language': 'zh-CN' } })
-    clearTimeout(t)
-    if (!r.ok) return []
-    const json = await r.json()
-    const imgs = (json && json.images) || (json && json.data && json.data.images) || {}
-    const out = []
-    for (const k of ALT_ART_KEYS) {
-      const v = imgs[k]
-      if (typeof v === 'string' && /^https?:\/\//i.test(v)) out.push(v)
+    const json = await getJSON(AMBR_LIST)
+    const items = (json && json.data && json.data.items) || {}
+    for (const [k, v] of Object.entries(items)) {
+      const id = String((v && v.id) ?? k)
+      _ambrIndex.set(id, v)
     }
-    return out
+  } catch (e) {
+    console.log(`  ⚠️ Ambr 角色索引拉取失败：${e.message}`)
+  }
+  return _ambrIndex
+}
+
+/** 由 Ambr 的 icon 字段反推内部资源名：UI_AvatarIcon_Vodyanitsa → Vodyanitsa */
+function internalNameOf (icon) {
+  const m = /^UI_AvatarIcon_(.+)$/.exec(String(icon || '').trim())
+  return m ? m[1] : null
+}
+
+/** 用 Ambr 的 icon → 内部名 → yatta UI 资源，返回候选图（gacha 优先，promoOnly 只给真立绘） */
+async function collectAltCandidates (id, { promoOnly = true } = {}) {
+  try {
+    let entry = (await ambrIndex()).get(String(id))
+    if (!entry) {
+      const json = await getJSON(`${AMBR_ONE}${id}`)
+      entry = (json && json.data) || null
+    }
+    const name = internalNameOf(entry && entry.icon)
+    if (!name) return []
+    const gacha = `${YATTA_UI}/UI_Gacha_AvatarImg_${name}.png`
+    if (promoOnly) return [gacha]
+    return [gacha, `${YATTA_UI}/UI_AvatarIcon_${name}.png`, `${YATTA_UI}/UI_AvatarIcon_Side_${name}.png`]
   } catch {
     return []
   }
+}
+
+/** Hakush 是否还活着（挂了就别再拿它的 URL 去试，白等超时）；只探一次 */
+let _hakushAlive = null
+async function hakushReachable () {
+  if (_hakushAlive !== null) return _hakushAlive
+  try {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), 6000)
+    const r = await fetch(`${HAKUSH_ASSET}/UI/UI_AvatarIcon_Ambor.png`, { signal: ctrl.signal })
+    clearTimeout(t)
+    _hakushAlive = r.ok || r.status === 404 // 能应答即视为在线（404 只是名字不对）
+  } catch {
+    _hakushAlive = false
+  }
+  return _hakushAlive
 }
 
 async function fetchOne (target, dest, write) {
@@ -217,10 +259,13 @@ async function fetchCharacterArt (name, id, raw, { write = false, promoOnly = fa
       return
     }
   }
-  let cands = collectCandidates(raw || {}, id, { promoOnly })
-  // promo-only 且 Hakush 真·立绘不足 4 张时，用备选源（Ambr）补足真·立绘，不退回抓 UI 图标
-  if (promoOnly && cands.length < 4) {
-    const alt = await collectAltCandidates(id)
+  // 数据源选择：Hakush 在线才用它的（按 id 命名）；已下线（2026-12 起 api.hakush.in ECONNREFUSED）
+  // 就直接走 Ambr→yatta，避免每个角色都白等 4 次超时。
+  const hakushOk = await hakushReachable()
+  let cands = hakushOk ? collectCandidates(raw || {}, id, { promoOnly }) : []
+  if (!cands.length) {
+    // promo-only 且 Hakush 真·立绘不足 4 张时，用备选源（Ambr）补足真·立绘，不退回抓 UI 图标
+    const alt = await collectAltCandidates(id, { promoOnly })
     if (alt.length) {
       const seen = new Set(cands.map((u) => u.replace(/\.(png|webp)$/i, '')))
       for (const u of alt) {
@@ -390,14 +435,18 @@ async function cmdArt () {
 
   if (idArg) {
     if (!central[idArg]) console.log(`⚠️ 中心 data.json 无 ${idArg}，仍尝试按 Hakush 抓取（目录名用 raw 的中文名）。`)
-    let raw
+    let raw = null
     try {
       raw = await getJSON(`${HAKUSH}/character/${idArg}.json`)
     } catch (e) {
-      console.error(`拉取 Hakush ${idArg} 失败：${e.message}`)
+      // Hakush 已下线（2026-12 起）：不当致命错误，继续走 Ambr→yatta 链路
+      console.log(`ℹ️ Hakush 不可用（${e.message}），改用中心的本地数据 + Ambr 立绘源`)
+    }
+    const name = zhName(raw || central[idArg] || { id: idArg })
+    if (!name || name === String(idArg)) {
+      console.error(`无法确定 ${idArg} 的中文名（Hakush 与中心 data.json 都没有），跳过`)
       return
     }
-    const name = zhName(raw)
     await fetchCharacterArt(name, idArg, raw, { write: !dryRun, promoOnly })
     if (native) await fetchNativeAssets(name, idArg, { write: !dryRun, talentIdMap: (central[idArg] && central[idArg].talentId) || {} })
     return
@@ -405,6 +454,8 @@ async function cmdArt () {
 
   // --all-missing：遍历中心条目，补齐缺失的（自定义画廊 + 可选原生面板资源）
   const entries = Object.entries(central)
+  const hakushOk = await hakushReachable()
+  if (!hakushOk) console.log('ℹ️ Hakush 不可用，本轮全部改走 Ambr→yatta 立绘源')
   let todo = 0
   let skipped = 0
   for (const [cid, e] of entries) {
@@ -414,12 +465,15 @@ async function cmdArt () {
     const hasArt = fs.existsSync(dir) && fs.readdirSync(dir).some((f) => /\.(png|jpe?g|webp)$/i.test(f))
     if (hasArt) { skipped++ } else { todo++ }
     console.log(`\n[${hasArt ? 'skip' : todo}] ${hasArt ? '已有自定义立绘' : '缺自定义立绘'}: ${name} (${cid})`)
-    let raw
+    let raw = null
     try {
       raw = await getJSON(`${HAKUSH}/character/${cid}.json`)
     } catch (err) {
-      console.log(`  ⚠️ 跳过 ${name}：拉取 Hakush 失败 ${err.message}`)
-      continue
+      // Hakush 已下线（api.hakush.in ECONNREFUSED）：降级为「本地中心数据 + Ambr 立绘源」，不再整条跳过
+      if (hakushOk) {
+        console.log(`  ⚠️ 跳过 ${name}：拉取 Hakush 失败 ${err.message}`)
+        continue
+      }
     }
     if (!hasArt) await fetchCharacterArt(name, cid, raw, { write: !dryRun, promoOnly })
     if (native) await fetchNativeAssets(name, cid, { write: !dryRun, talentIdMap: e.talentId || {} })

@@ -1,152 +1,218 @@
 {{extend elemLayout}}
 
 {{block 'css'}}
-<link rel="stylesheet" type="text/css" href="{{_res_path}}/character/profile-detail.css" />
-<link rel="stylesheet" type="text/css" href="{{_res_path}}/character/artis-mark.css" />
+<link rel="stylesheet" type="text/css" href="{{_res_path}}/character/profile-detail-wave.css"/>
+<link rel="stylesheet" type="text/css" href="{{_res_path}}/character/artis-mark.css"/>
 {{/block}}
 
-{{set talent = data.talent}}
-{{set dataSource = data.dataSource}}
+{{set ad = artisDetail }}
+{{set talent = data.talent }}
+{{set dataSource = data.dataSource }}
 {{set mark = function(w){ return w > 0 ? ( 46.6 * w / 100 ).toFixed(1) : "-" }; }}
-
+{{set GRADE_HEX = { MAX: '#FF4D4F', ACE: '#FF3B30', SSS: '#62B4E8', SS: '#62D0B0', S: '#4BCB9A' } }}
+{{set elemMapSr = {火:'fire',冰:'ice',风:'wind',雷:'elec',量子:'quantum',虚数:'imaginary',物理:'phy'} }}
+{{set elemKey = game === 'sr' ? elemMapSr[data.elem] : data.elem }}
+{{set star = '<svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><path d="M6 0L7.53 3.9L11.71 4.15L8.47 6.8L9.53 10.85L6 8.6L2.47 10.85L3.53 6.8L0.29 4.15L4.47 3.9Z"/></svg>' }}
+{{set dia = '<svg viewBox="0 0 12 12" xmlns="http://www.w3.org/2000/svg"><path d="M6 0L7.4 4.6L12 6L7.4 7.4L6 12L4.6 7.4L0 6L4.6 4.6Z" fill="#6E8CB0"/></svg>' }}
 
 {{block 'main'}}
-{{set ad = artisDetail}}
-<div class="profile-cont game-{{game}}">
-  <div class="basic">
-    <div class="main-pic" style="background-image:url({{_imgUrl(splash||imgs?.splash)}})"></div>
-    <div class="detail">
-      <div class="char-name">{{data.name}}</div>
-      <div class="char-lv">UID {{uid}} - Lv.{{data.level}}
-        <span class="cons cons-{{data.cons}}">{{data.cons}}命</span>
+<div class="wv profile-cont am-wave" style="--wv-elem:{{elemColor || '#9FB2C8'}}">
+  <div class="wv-glow-warm"></div>
+  <div class="wv-glow-cool"></div>
+  <div class="wv-glow-elem"></div>
+  <div class="wv-rune"></div>
+
+  <!-- 外框饰件层：与主看板一致 -->
+  <div class="wv-fdec" aria-hidden="true">
+    <span class="wv-fdec-c wv-fdec-tl"></span>
+    <span class="wv-fdec-c wv-fdec-tr"></span>
+    <span class="wv-fdec-c wv-fdec-bl"></span>
+    <span class="wv-fdec-c wv-fdec-br"></span>
+    <span class="wv-fdec-crest wv-fdec-top"></span>
+    <span class="wv-fdec-crest wv-fdec-bot"></span>
+    <span class="wv-fdec-rail wv-fdec-left"></span>
+    <span class="wv-fdec-rail wv-fdec-right"></span>
+  </div>
+
+  <!-- ============ 头部信息条（与看板同款） ============ -->
+  <div class="wv-hdr">
+    <img class="wv-avatar" src="{{_res_path}}{{imgs.face}}" alt="">
+    <div class="wv-hdr-main">
+      <div class="wv-char-name">{{data.displayName}}</div>
+      <div class="wv-hdr-sub">
+        {{if elemIcon}}<span class="wv-elem-ic">{{@elemIcon}}</span>{{/if}}
+        {{if elemLabel}}<span class="wv-tag">{{elemLabel}}</span>{{/if}}
+        {{if wpnIcon}}<span class="wv-wpn-ic"><img src="{{_res_path}}{{wpnIcon}}" alt=""></span>{{/if}}
+        {{if wpnName}}<span class="wv-tag">{{wpnName}}</span>{{/if}}
+        <span class="wv-chip">UID {{uid}}</span>
       </div>
-      <div class="cont">
-        <div class="item arti-stat">
-          <div class="arti-class-title">评分规则：{{charCfg.classTitle}}</div>
-          <div class="arti-stat-ret">
-            <div><strong class="mark-{{artisDetail.markClass}}">{{ad.markClass}}</strong><span>圣遗物评级</span></div>
-            <div><strong>{{ad.mark}}</strong><span>圣遗物总分</span></div>
-          </div>
-        </div>
+    </div>
+    <div class="wv-spacer"></div>
+    <div class="wv-kv">
+      <div class="wv-k">
+        <svg class="wv-lv-ic" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#FFD98A" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 12.6V3.8"/><path d="M4.3 7.5 8 3.8l3.7 3.7"/></svg>等级
+      </div>
+      <div class="wv-v">Lv.{{data.level}}</div>
+    </div>
+    <div class="wv-badge">
+      <img class="wv-game-logo" src="{{_res_path}}{{gameLogo}}" alt="">
+    </div>
+  </div>
+
+  <!-- ============ 01 圣遗物评分总览 ============ -->
+  <div class="wv-sect am-sect">
+    <div class="wv-sec-head">
+      <span class="wv-no">01</span>
+      <span class="wv-line wv-l"></span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-t">圣遗物评分</span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-line wv-r"></span>
+      <span class="wv-en">SCORE</span>
+    </div>
+    <div class="wv-hr-orn"><i></i><b></b><i></i></div>
+
+    <div class="wv-rating am-score-card">
+      <div class="wv-rating-ring {{gradeCls}}">
+        <svg viewBox="0 0 76 76" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="amRatingGrad" gradientUnits="userSpaceOnUse" x1="30" y1="6" x2="46" y2="70">
+              <stop offset="0%" stop-color="{{ringStops[0]}}"/>
+              <stop offset="36%" stop-color="{{ringStops[1]}}"/>
+              <stop offset="100%" stop-color="{{ringStops[2]}}"/>
+            </linearGradient>
+          </defs>
+          <circle cx="38" cy="38" r="31" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="5"/>
+          <circle cx="38" cy="38" r="31" fill="none" stroke="url(#amRatingGrad)" stroke-width="5"
+                  stroke-linecap="round" pathLength="100"
+                  stroke-dasharray="{{scorePct}} {{100 - scorePct}}"
+                  stroke-dashoffset="{{scorePct / 2 - 125}}"/>
+        </svg>
+        <div class="wv-grade {{gradeCls}}" style="color:{{gradeColor}}">{{ad.markClass}}</div>
+      </div>
+      <div class="wv-rating-num am-score-main">
+        <div class="wv-n">{{ad.mark}}</div>
+        <div class="wv-l">圣遗物总分</div>
+        <div class="wv-m">评分规则：{{charCfg.classTitle}}</div>
+      </div>
+      <div class="am-score-side">
+        <div class="am-mini"><span>平均得分</span><b>{{avgMark.toFixed(1)}}</b></div>
+        <div class="am-mini"><span>评分件数</span><b>{{relicCount}} 件</b></div>
+        {{if ad.names && ad.names.length}}
+        <div class="am-set">{{ad.names.join(' · ')}}</div>
+        {{/if}}
       </div>
     </div>
   </div>
 
+  <!-- ============ 02 圣遗物评分详情 ============ -->
+  <div class="wv-sect am-sect">
+    <div class="wv-sec-head">
+      <span class="wv-no">02</span>
+      <span class="wv-line wv-l"></span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-t">{{game === 'gs' ? '圣遗物' : '遗器'}}评分详情</span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-line wv-r"></span>
+      <span class="wv-en">RELIC</span>
+    </div>
+    <div class="wv-hr-orn"><i></i><b></b><i></i></div>
 
-  <div class="artis">
-    <% for(let idx=1; idx<=(game==='gs' ?5:6); idx++) { let ds=ad?.artis[idx] %>
-      {{if idx === 1 && game === 'gs'}}
-      <div class="item no-bg"></div>
-      {{/if}}
-      <div class="item arti {{idx}}">
-        {{if ds && ds.name && ds.main && ds.main.key && ds.main.key!="undefined"}}
-        <div class="arti-icon">
-          <div class="img" style="background-image:url({{_res_path}}{{ds.img}})"></div>
-          <span>+{{ds.level}}</span>
+    <div class="wv-relic-grid am-relic-grid am-cols-{{game === 'gs' ? 5 : 6}}">
+      <% for(let idx=1; idx<=(game==='gs' ? 5 : 6); idx++) { let ds=ad?.artis?.[idx] %>
+      {{if ds && ds.name}}
+      <div class="wv-relic am-relic" style="--rl:{{GRADE_HEX[ds.markClass] || '#8FA3BC'}}">
+        <img class="wv-relic-icon" src="{{_res_path}}{{ds.img}}" alt="">
+        <div class="wv-relic-head">
+          <div class="wv-relic-name">{{ds.name}}</div>
+          <div class="wv-relic-score">
+            <span class="wv-snum {{ds.markClass === 'MAX' ? 'wv-grade-MAX' : (ds.markClass === 'ACE' ? 'wv-grade-ACE' : '')}}" style="color:{{GRADE_HEX[ds.markClass] || '#8FA3BC'}}">{{ds.mark}}分</span>
+            <span class="wv-sdash">-</span>
+            <span class="wv-g {{ds.markClass === 'MAX' ? 'wv-grade-MAX' : (ds.markClass === 'ACE' ? 'wv-grade-ACE' : '')}}" style="color:{{GRADE_HEX[ds.markClass] || '#8FA3BC'}}">{{ds.markClass}}</span>
+            <span class="wv-relic-lv">+{{ds.level}}</span>
+          </div>
         </div>
-        <div class="head">
-          <strong>{{ds.name}}</strong>
-          <span class="mark mark-{{ds.markClass}}"><span>{{ds.mark}}分</span> - {{ds.markClass}}</span>
-        </div>
-        <ul class="detail attr attr-detail">
-          <li class="arti-main">
-            <span class="title">{{artisKeyTitle[ds.main.key]}}</span>
-            <span class="val">+{{ds.main.value}}</span>
-            {{if idx >1 }}
-            <span class="mark">{{ mark( ds.main.mark / 6 ) }}</span>
-            {{else}}
-            <span class="val"> - </span>
-            {{/if}}
+        <div class="wv-relic-div"></div>
+        <ul class="wv-relic-list">
+          <li class="wv-r-main">
+            <span class="wv-k">{{artisKeyTitle[ds.main.key]}}</span>
+            <span class="wv-v">+{{ds.main.value}}</span>
+            <span class="am-sm">{{ idx > 1 ? mark(ds.main.mark / 6) : '-' }}</span>
           </li>
           {{each ds.attrs attr}}
           {{if attr.key}}
-          <li class="{{ad.charWeight[attr.key]*1 > 79.9 ?`great`:(ad.charWeight[attr.key]*1>0 ? `useful`:`nouse`)}}">
-            <span class="title">{{if attr.eff}}<i class="eff">{{attr.eff || ''}}</i>{{/if}}{{artisKeyTitle[attr.key]}}
-            </span><span class="val">+{{attr.value}}</span>
-            <span class="mark">{{ ( 46.6 / 6 / 100 * attr._mark ).toFixed(1) }}</span>
+          <li class="{{ad.charWeight[attr.key]*1 > 79.9 ? 'wv-on am-great' : (ad.charWeight[attr.key]*1 > 0 ? 'wv-on' : 'wv-off')}}">
+            {{if attr.eff && attr.eff !== '-'}}<i class="wv-eq">{{attr.eff}}</i>{{/if}}
+            <span class="wv-k">{{artisKeyTitle[attr.key]}}</span>
+            <span class="wv-v">+{{attr.value}}</span>
+            <span class="am-sm">{{ (46.6 / 6 / 100 * attr._mark).toFixed(1) }}</span>
           </li>
           {{/if}}
           {{/each}}
         </ul>
-        <ul class="detail attr mark-calc">
-          <li style="display:none;"></li>
-          <li>
-            <span class="title">总分对齐</span>
-            <span class="val">
-              *{{( 66 / (46.6/6/100 * (ds.pMax || charCfg.posMaxMark[idx])) * 100).toFixed(1)}}%
-            </span>
-          </li>
-          {{if idx>2 || game==='sr' }}
-          <li>
-            <span class="title">最优主词缀</span>
-            <span class="val">
-              {{if game==='sr' && idx<=2 }} - 
-              {{else}} 
-                {{if ds.main.title==='充能效率' }} *100% 
-                {{else}} 
-                {{set elemMapSr = {火:'fire',冰:'ice',风:'wind',雷:'elec',量子:'quantum',虚数:'imaginary',物理:'phy', } }}
-                {{set elemKey = game==='sr' ? elemMapSr[data.elem] : data.elem }} 
-                {{set mainWeight=charCfg?.attrs[ds.main?.key===elemKey?'dmg':ds.main?.key]?.weight || 0}} *{{(50 + 50 *
-                mainWeight / charCfg.posMaxMark["m"+idx] ).toFixed(0)}}%
-                {{/if}}
-              {{/if}} 
-            </span>
-          </li>
+        <div class="am-calc">
+          <div class="am-calc-row"><span>总分对齐</span><b>*{{( 66 / (46.6/6/100 * (ds.pMax || charCfg.posMaxMark[idx])) * 100).toFixed(1)}}%</b></div>
+          {{if idx > 2 || game === 'sr'}}
+          <div class="am-calc-row"><span>最优主词缀</span><b>
+            {{if game === 'sr' && idx <= 2}}-
+            {{else if ds.main.title === '充能效率'}}*100%
+            {{else}}*{{(50 + 50 * (charCfg?.attrs[ds.main?.key === elemKey ? 'dmg' : ds.main?.key]?.weight || 0) / charCfg.posMaxMark["m" + idx]).toFixed(0)}}%
+            {{/if}}
+          </b></div>
           {{/if}}
-
-          <li class="result">
-            <span class="title">最终得分</span>
-            <span class="mark">{{ds.mark}}</span>
-          </li>
-        </ul>
-        {{/if}}
+          <div class="am-calc-row am-calc-total"><span>最终得分</span><strong>{{ds.mark}}</strong></div>
+        </div>
       </div>
+      {{/if}}
       <% } %>
+    </div>
   </div>
 
   {{if changeProfile}}
-  <div class="cont">
-    <div class="cont-footer  dmg-desc">
-      <strong>该面板为非实际数据。当前替换命令：</strong> {{changeProfile}}
-    </div>
+  <div class="wv-notes">
+    <p><span class="wv-bl"></span><span>该面板为非实际数据。当前替换命令：{{changeProfile}}</span></p>
   </div>
   {{/if}}
 
-  <!-- 词条规则 -->
-  <div class="cont">
-    <div class="cont-title">
-      {{data.name}}评分规则: {{charCfg.classTitle}}
+  <!-- ============ 03 评分规则 ============ -->
+  <div class="wv-sect am-sect">
+    <div class="wv-sec-head">
+      <span class="wv-no">03</span>
+      <span class="wv-line wv-l"></span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-t">评分规则</span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-line wv-r"></span>
+      <span class="wv-en">RULE</span>
     </div>
-    <div class="cont-table mark-table">
-      <div class="tr thead">
-        <div class="th">属性</div>
-        <div>评分权重</div>
-        <div>词条成长</div>
-        <div>每点得分</div>
-        <div>副词条最高分</div>
-        <div>主词条最高分</div>
+    <div class="wv-hr-orn"><i></i><b></b><i></i></div>
+    <div class="am-rule-meta"><span class="am-chip">规则</span><span>{{charCfg.classTitle}}</span></div>
+
+    <div class="am-table am-rule-table">
+      <div class="am-tr am-thead">
+        <span class="am-th">属性</span>
+        <span>评分权重</span>
+        <span>词条成长</span>
+        <span>每点得分</span>
+        <span>副词条最高分</span>
+        <span>主词条最高分</span>
       </div>
       {{each attrMap ds key}}
-      {{set keyCfg = charCfg.attrs[key]||{} }}
-      {{if ds.type!== "plus" && keyCfg?.weight > 0}}
-      <div class="tr">
-        <div class="th">{{ds.title}}</div>
-        <div class="td">{{keyCfg?.weight}}</div>
-        <div class="td">{{ds.text}}</div>
-        <div class="td">{{charCfg.attrs[key]?.mark > 0 ? (46.6/6 / 100 * charCfg.attrs[key]?.mark).toFixed(2) : "-"}}
-        </div>
-        <div class="td">
-          {{if ['元素伤害','物伤加成','治疗加成'].includes(ds.title)}}
-          &nbsp; &nbsp; -
-          {{else}}
-          {{ mark(keyCfg?.weight) }}
-          {{/if}}
-        </div>
-        <div class="td"> {{ mark(keyCfg?.weight / 3 ) }}</div>
+      {{set keyCfg = charCfg.attrs[key] || {} }}
+      {{if ds.type !== "plus" && keyCfg?.weight > 0}}
+      <div class="am-tr">
+        <span class="am-th">{{ds.title}}</span>
+        <span>{{keyCfg?.weight}}</span>
+        <span>{{ds.text}}</span>
+        <span>{{charCfg.attrs[key]?.mark > 0 ? (46.6/6 / 100 * charCfg.attrs[key]?.mark).toFixed(2) : "-"}}</span>
+        <span>{{if ['元素伤害','物伤加成','治疗加成'].includes(ds.title)}}&nbsp; &nbsp; -{{else}}{{ mark(keyCfg?.weight) }}{{/if}}</span>
+        <span class="am-val">{{ mark(keyCfg?.weight / 3 ) }}</span>
       </div>
-      {{/if}}{{/each}}
+      {{/if}}
+      {{/each}}
     </div>
-    <ul class="cont-msg">
+
+    <ul class="am-notes">
       <li>每个角色有不同的词条评分权重（已隐藏权重为0的词条），后续会逐步扩充不同流派的规则</li>
       <li>以权重值100的单词条理论最高分46.6分为基准，根据权重值及当前词条成长计算每点得分</li>
       <li><strong>词条得分：</strong> 词条数值 * 当前词条每点得分。小攻击、小防御、小生命折算为对应百分比词条进行计分</li>
@@ -154,83 +220,97 @@
     </ul>
   </div>
 
-  <!-- 位置规则 -->
-  <div class="cont">
-    <div class="cont-title">
-      圣遗物评分计算
+  <!-- ============ 04 评分计算 ============ -->
+  <div class="wv-sect am-sect">
+    <div class="wv-sec-head">
+      <span class="wv-no">04</span>
+      <span class="wv-line wv-l"></span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-t">圣遗物评分计算</span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-line wv-r"></span>
+      <span class="wv-en">CALC</span>
     </div>
-    <div class="cont-table mark-table">
-      <div class="tr thead">
+    <div class="wv-hr-orn"><i></i><b></b><i></i></div>
 
-        <div class="th">位置</div>
+    <div class="am-table am-calc-table" style="--am-cols:{{game === 'gs' ? 5 : 6}}">
+      <div class="am-tr am-thead">
+        <span class="am-th">位置</span>
         {{if game === 'gs'}}
-        <div>生之花</div>
-        <div>死之羽</div>
-        <div>时之沙</div>
-        <div>空之杯</div>
-        <div>理之冠</div>
+        <span>生之花</span>
+        <span>死之羽</span>
+        <span>时之沙</span>
+        <span>空之杯</span>
+        <span>理之冠</span>
         {{else}}
-        <div>帽子</div>
-        <div>手套</div>
-        <div>衣服</div>
-        <div>靴子</div>
-        <div>球</div>
-        <div>绳</div>
+        <span>帽子</span>
+        <span>手套</span>
+        <span>衣服</span>
+        <span>靴子</span>
+        <span>球</span>
+        <span>绳</span>
         {{/if}}
       </div>
-      <div class="tr">
-        <div class="th">最高分(对齐前)</div>
+      <div class="am-tr">
+        <span class="am-th">最高分(对齐前)</span>
         {{each charCfg.posMaxMark m key}}
         {{if key.length === 1}}
-        <div>{{ mark( m / 6 )}}</div>
+        <span>{{ mark(m / 6) }}</span>
         {{/if}}
         {{/each}}
       </div>
-      <div class="tr">
-        <div class="th">总分对齐比例</div>
+      <div class="am-tr">
+        <span class="am-th">总分对齐比例</span>
         {{each charCfg.posMaxMark m key}}
         {{if key.length === 1}}
-        <div>{{( 66 / (46.6/6/100 * m) * 100).toFixed(1)}}%</div>
+        <span>{{( 66 / (46.6/6/100 * m) * 100).toFixed(1)}}%</span>
         {{/if}}
         {{/each}}
       </div>
-      <div class="tr">
-        <div class="th">最优主词缀权重</div>
-        <div>-</div>
-        <div>-</div>
-        <div>{{charCfg.posMaxMark.m3}}</div>
-        <div>{{charCfg.posMaxMark.m4}}</div>
-        <div>{{charCfg.posMaxMark.m5}}</div>
+      <div class="am-tr">
+        <span class="am-th">最优主词缀权重</span>
+        <span>-</span>
+        <span>-</span>
+        <span>{{charCfg.posMaxMark.m3}}</span>
+        <span>{{charCfg.posMaxMark.m4}}</span>
+        <span>{{charCfg.posMaxMark.m5}}</span>
         {{if game === 'sr'}}
-        <div>{{charCfg.posMaxMark.m6}}</div>
+        <span>{{charCfg.posMaxMark.m6}}</span>
         {{/if}}
       </div>
     </div>
-    <ul class="cont-msg">
-      <li><strong>总分对齐比例:
-        </strong>根据<strong>{{data.name}}</strong>不同圣遗物位置可选词条及评分，计算理论最高原始词条总分。为使不同角色不同位置最终总分对齐，规定圣遗物满分为66分。理论总分对齐比例
-        = 66 / 理论最高原始分 * 100%
-      </li>
-      <li><strong>最优主词缀比例:
-        </strong>对主词条词缀非最优的圣遗物进行评分惩罚。若装备的圣遗物主词条不是当前位置的最高权重主词条或元素杯属性不符，则依据权重差值比例进行分数扣减，最多扣减50%。主词缀为充能时不进行扣减
-      </li>
+
+    <ul class="am-notes">
+      <li><strong>总分对齐比例：</strong>根据<strong>{{data.displayName}}</strong>不同圣遗物位置可选词条及评分，计算理论最高原始词条总分。为使不同角色不同位置最终总分对齐，规定圣遗物满分为66分。理论总分对齐比例 = 66 / 理论最高原始分 * 100%</li>
+      <li><strong>最优主词缀比例：</strong>对主词条词缀非最优的圣遗物进行评分惩罚。若装备的圣遗物主词条不是当前位置的最高权重主词条或元素杯属性不符，则依据权重差值比例进行分数扣减，最多扣减50%。主词缀为充能时不进行扣减</li>
       <li><strong>最终得分：</strong>圣遗物最终得分 = 原始总分 * 总分对齐比例 * 最优主词缀比例</li>
-      <li><strong>得分级别：</strong>MAX(&gt;56分) / ACE(&gt;49分) / SSS(&gt;42分) / SS(&gt;35分) / S(&gt;28分) / A / B / C / D
-      </li>
+      <li><strong>得分级别：</strong>MAX(&gt;56分) / ACE(&gt;49分) / SSS(&gt;42分) / SS(&gt;35分) / S(&gt;28分) / A / B / C / D</li>
     </ul>
   </div>
 
+  <!-- ============ 05 补充说明 ============ -->
+  <div class="wv-sect am-sect">
+    <div class="wv-sec-head">
+      <span class="wv-no">05</span>
+      <span class="wv-line wv-l"></span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-t">圣遗物评分补充说明</span>
+      <span class="wv-dia">{{@dia}}</span>
+      <span class="wv-line wv-r"></span>
+      <span class="wv-en">NOTES</span>
+    </div>
+    <div class="wv-hr-orn"><i></i><b></b><i></i></div>
 
-  <div class="cont">
-    <div class="cont-title">圣遗物评分补充说明</div>
-    <ul class="cont-msg">
+    <ul class="am-notes">
       <li>圣遗物评分的目标是对角色圣遗物词条进行一个快速的评估，一般来说评分更高的圣遗物可能会更匹配角色</li>
       <li>但实际情况下圣遗物各词条的提升并非线性，且需考虑各的词条平衡，故评分仅供参考，请勿过分追求高评分</li>
-      <li>如需更精准的词条评估请使用 <strong>#{{data.name}}伤害</strong>命令进行伤害及词条侧重分析</li>
+      <li>如需更精准的词条评估请使用 <strong>#{{data.displayName}}伤害</strong> 命令进行伤害及词条侧重分析</li>
       <li>当前评分为<strong>喵喵版评分规则</strong>，根据角色实际需求侧重，对不同角色会使用不同的评分逻辑。</li>
       <li>喵喵逻辑与通用的评分不同，请勿横向比较分值。当前评分逻辑仍在完善中，如有问题请反馈给喵喵</li>
       <li>目前为角色通用逻辑，后期会补充同角色不同流派（例如血牛钟离、暴力芭芭拉）的判定及评分逻辑，以使评分更加精准</li>
     </ul>
   </div>
+
+  <div class="wv-hud-blocks"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 </div>
 {{/block}}

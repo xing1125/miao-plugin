@@ -44,7 +44,7 @@
   /* 磨砂颗粒：SVG feTurbulence 灰噪点（无外部资源，渲染确定性 100%）。
      rect opacity .08 = 8% 叠加，在深底上是"细砂纸"质感；作为最上层 background-image
      平铺 160×160。只给圣遗物/词条/评分三类小卡用（用户要求磨砂感），大面板保持干净。 */
-  --wv-noise: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.8'%20numOctaves='2'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='saturate'%20values='0'/%3E%3C/filter%3E%3Crect%20width='160'%20height='160'%20filter='url(%23n)'%20opacity='0.07'/%3E%3C/svg%3E");
+  --wv-noise: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='0.8'%20numOctaves='2'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20type='saturate'%20values='0'/%3E%3C/filter%3E%3Crect%20width='160'%20height='160'%20filter='url(%23n)'%20opacity='0.11'/%3E%3C/svg%3E");
   /* 小卡自己的不透明深底。比 .wv-sect 的 rgba(30,56,100,.90) 略浅半档，
      小卡坐在分区面板上时能读出"贴片有自己的身体"，而不是和面板融成一片（背景太虚）。
      第 27 轮提亮：深蓝灰 → 更亮更饱和的蓝 */
@@ -86,16 +86,16 @@ body, .container { width: 600px; padding: 0; margin: 0; }
     0 0 22px -6px rgba(92, 196, 255, .28),
     0 12px 34px -14px rgba(0, 0, 0, .70);
 }
-.wv > *:not(.wv-glow-warm):not(.wv-glow-cool):not(.wv-glow-elem):not(.wv-rune) { position: relative; z-index: 1; }
+.wv > *:not(.wv-glow-warm):not(.wv-glow-cool):not(.wv-glow-elem):not(.wv-rune):not(.wv-fdec) { position: relative; z-index: 1; }
 .wv-glow-warm, .wv-glow-cool, .wv-glow-elem { position: absolute; pointer-events: none; border-radius: 50%; z-index: 0; }
 
-/* 六边形符文暗纹：单开一层，方便单独压透明度（直接复用主题的 --rune）
+/* 星菱纹暗纹：单开一层，方便单独压透明度（直接复用主题的 --rune）
    0.22 是实测定值 —— 再高会在圣遗物卡等半透明面板里透出网格线干扰阅读 */
 .wv-rune {
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  opacity: .22;
+  opacity: .17;
   background-image: var(--rune, none);
-  background-size: 62px 54px;
+  background-size: 96px 96px;
 }
 .wv-glow-warm {
   left: -70px; top: -90px; width: 380px; height: 300px;
@@ -522,18 +522,39 @@ body, .container { width: 600px; padding: 0; margin: 0; }
 .wv-subrow .wv-set { font-size: 12.5px; font-weight: 500; color: var(--wv-gold); }
 .wv-subrow .wv-hint { font-size: 11px; color: var(--wv-t6); }
 
-/* 副标行右侧：有效词条计数 + 细进度条（权重表缺失时模板不渲染，改显示 wv-hint） */
-.wv-subrow .wv-uf { display: inline-flex; align-items: center; gap: 6px; }
-.wv-subrow .wv-uf-k { font-size: 11px; letter-spacing: .5px; color: var(--wv-t6); }
-.wv-subrow .wv-uf-v { font-size: 12.5px; font-weight: 700; color: #FFC24A; font-variant-numeric: tabular-nums; }
-.wv-subrow .wv-uf-v i { font-style: normal; font-size: 11px; font-weight: 500; color: var(--wv-t6); }
+/* 副标行右侧：有效词条计数做成金色醒目胶囊（权重表缺失时模板不渲染，改显示 wv-hint） */
+.wv-subrow .wv-uf {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px 3px 8px; border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 183, 64, .24), rgba(255, 183, 64, .06));
+  border: 1px solid rgba(255, 199, 92, .62);
+  box-shadow:
+    0 0 14px -2px rgba(255, 183, 64, .42),
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    inset 0 0 10px -4px rgba(255, 190, 70, .30);
+}
+.wv-subrow .wv-uf::before {
+  content: ''; width: 6px; height: 6px; flex: 0 0 6px; margin-left: 1px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #FFF0C0, #FFC04A 55%, #B8871C);
+  box-shadow: 0 0 6px rgba(255, 190, 70, .85);
+}
+.wv-subrow .wv-uf-k { font-size: 11.5px; font-weight: 700; letter-spacing: .6px; color: #FFE3AA; }
+.wv-subrow .wv-uf-v {
+  font-size: 16px; font-weight: 900; line-height: 1; color: #FFD35C;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 8px rgba(255, 190, 70, .50);
+}
+.wv-subrow .wv-uf-v i { font-style: normal; font-size: 10.5px; font-weight: 600; color: #F0D8A8; margin-left: 2px; }
 .wv-subrow .wv-uf-bar {
-  display: inline-block; width: 54px; height: 3px; border-radius: 2px;
-  background: rgba(140, 178, 230, .16); overflow: hidden;
+  display: inline-block; width: 58px; height: 4px; border-radius: 3px;
+  background: rgba(9, 16, 30, .58); border: 1px solid rgba(255, 199, 92, .20);
+  overflow: hidden;
 }
 .wv-subrow .wv-uf-bar b {
-  display: block; height: 100%; border-radius: 2px;
-  background: linear-gradient(90deg, rgba(233, 207, 142, .45), var(--wv-gold-b));
+  display: block; height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, #FFAE3D, #FFE7A3);
+  box-shadow: 0 0 6px rgba(255, 190, 70, .60);
 }
 
 /* ---------- 圣遗物评分（六格网格首格） ---------- */
@@ -607,47 +628,40 @@ body, .container { width: 600px; padding: 0; margin: 0; }
    无效项：整体压哑（降透明度 + 去金去绿），但仍保持可读，避免词条区显得"破洞"。 */
 .wv-affix:not(.wv-off) {
   /* 有效态 = 镀金 + 抬起：金比分更重、内金晕更强、外圈透一点金光。
-     第 38 轮：金色从"浅香槟"(233,207,142) 换为饱和琥珀(255,183,64)。
-     用户反馈"有效词条色太浅"——根因是原金色饱和度极低，压在深蓝底上被稀释成灰调、发白。 */
+     有效词条是这张卡的核心信息：边框、底色、内晕、外发光都再提一档，并加一圈金色细描边 */
   background-color: var(--wv-tile-bg);
-  background-image: var(--wv-noise), linear-gradient(180deg, rgba(255, 183, 64, .18), rgba(255, 183, 64, .03) 45%, rgba(2, 6, 16, .16));
+  background-image: var(--wv-noise), linear-gradient(180deg, rgba(255, 183, 64, .26), rgba(255, 183, 64, .07) 45%, rgba(2, 6, 16, .16));
   background-size: 160px 160px, 100% 100%;
-  border-color: rgba(255, 196, 84, .62);
-  /* 本规则(2 class)会盖掉 L3 的基础落影，必须把立体三件套一起带下来：
-     金色内晕 + 内上高光 + 内下暗边 + 外落影 + 磨砂内漫射 */
+  border-color: rgba(255, 204, 96, .84);
   box-shadow:
-    inset 0 0 15px rgba(255, 190, 70, .17),
+    0 0 0 1px rgba(255, 196, 84, .16),
+    0 0 14px rgba(255, 183, 64, .26),
+    inset 0 0 18px rgba(255, 190, 70, .22),
     inset 0 0 22px -10px rgba(140, 178, 230, .13),
-    inset 0 1px 0 rgba(255, 255, 255, .22),
+    inset 0 1px 0 rgba(255, 255, 255, .26),
     inset 0 -1px 0 rgba(3, 8, 18, .44),
     0 5px 14px -4px rgba(0, 0, 0, .68),
-    0 2px 4px -1px rgba(0, 0, 0, .46),
-    0 0 12px rgba(255, 183, 64, .13);
+    0 2px 4px -1px rgba(0, 0, 0, .46);
 }
-.wv-affix:not(.wv-off) .wv-k { color: var(--wv-t2); }
-/* 等效词条数 / 数值：原 --wv-gold-b(#FFE6A8) 与 --wv-green(#7DF5AE) 明度高、饱和低 → 发白。
-   改用饱和琥珀金 / 翠绿（深底实测 4.7:1、4.5:1，仍达标） */
-.wv-affix:not(.wv-off) .wv-n { color: #FFC24A; }
-.wv-affix:not(.wv-off) .wv-v { color: #3FE39A; }
+.wv-affix:not(.wv-off) .wv-k { color: #F3F9FF; font-weight: 600; }
+/* 等效词条数 / 数值：饱和琥珀金 / 翠绿，字号和字重同步提一档 */
+.wv-affix:not(.wv-off) .wv-n { color: #FFD35C; font-size: 12px; font-weight: 800; }
+.wv-affix:not(.wv-off) .wv-v { color: #52F0AC; font-size: 12px; font-weight: 800; }
 
-/* 无效项：语义是「沉下去」，不是「看不清」。
-   ⚠ 关键：无效态过去会**继承 L3 那套玻璃三件套**（白棱边 + 顶部透光 + 外落影），
-   所以它看着和有效态一样"亮、浮"，层级自然拉不开 —— 这里显式覆盖掉：
-   去白棱边、去外落影、去玻璃，改成一圈内阴影（读起来是凹的暗格）。
-   文字只降到 t7（实测对暗底仍 >5:1），"无效"靠面处理承担。 */
+/* 无效项：直接置灰 —— 去掉蓝底与金/绿着色，统一中性灰（不再和有效项抢视线） */
 .wv-affix.wv-off {
-  background-color: rgba(9, 16, 30, .94);
+  background-color: rgba(30, 34, 42, .88);
   background-image: none;
-  border-color: rgba(140, 178, 230, .05);
+  border-color: rgba(150, 158, 170, .10);
   box-shadow:
-    inset 0 1px 0 rgba(3, 8, 18, .55),
-    inset 0 0 12px -2px rgba(0, 0, 0, .55);
+    inset 0 1px 0 rgba(255, 255, 255, .025),
+    inset 0 0 10px -4px rgba(0, 0, 0, .55);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.wv-affix.wv-off .wv-n { color: var(--wv-t7); opacity: .95; }
-.wv-affix.wv-off .wv-k { color: var(--wv-t7); opacity: .95; }
-.wv-affix.wv-off .wv-v { color: var(--wv-t7); opacity: .95; }
+.wv-affix.wv-off .wv-n { color: #7C8490; font-weight: 500; opacity: 1; }
+.wv-affix.wv-off .wv-k { color: #7C8490; font-weight: 400; opacity: 1; }
+.wv-affix.wv-off .wv-v { color: #7C8490; font-weight: 500; opacity: 1; }
 
 /* charWeight 缺失（权重表查不到该角色）时不做有效性判定：
    退回中性样式 —— 既不镀金也不压暗，避免把全部词条误标成「有效」。
@@ -660,7 +674,13 @@ body, .container { width: 600px; padding: 0; margin: 0; }
     linear-gradient(180deg, rgba(255, 255, 255, .072), rgba(255, 255, 255, .016) 40%, rgba(2, 6, 16, .13));
   background-size: 160px 160px, 100% 100%, 100% 100%;
   border-color: rgba(140, 178, 230, .15);
-  /* 不删 box-shadow：基础 .wv-affix 现在带的就是无金立体阴影，plain 直接继承即可 */
+  /* plain 不判定有效/无效，显式复位中性立体阴影（避免继承 :not(.wv-off) 的金晕） */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .20),
+    inset 0 -1px 0 rgba(3, 8, 18, .42),
+    inset 0 0 22px -10px rgba(140, 178, 230, .13),
+    0 5px 14px -4px rgba(0, 0, 0, .68),
+    0 2px 4px -1px rgba(0, 0, 0, .46);
 }
 .wv-affix-grid.wv-plain .wv-affix::after {
   width: 2px;
@@ -766,23 +786,34 @@ body, .container { width: 600px; padding: 0; margin: 0; }
 .wv-relic-list .wv-up.up-3 { background-position: 0 -24px; }
 .wv-relic-list .wv-up.up-4 { background-position: 0 -16px; }
 .wv-relic-list .wv-up.up-5 { background-position: 0 -8px; }
-/* 有效 / 无效：老版 great/nouse 同款处理 —— 亮箭头 icon2 vs 暗箭头 icon0，
-   无效行整行压到 t6（仍 ≥3:1 可读，不是"看不清"） */
+/* 有效 / 无效：亮箭头 icon2 vs 暗箭头 icon0；有效行再加暖金底光，无效行整行置灰 */
 .wv-relic-list li.wv-on .wv-up { background-image: url(./imgs/up-num-icon2.png); }
-/* 有效行：左缘一道金刻度（沿用全卡的「左竖条」语言），与无效行的平哑暗格一眼分开 */
-.wv-relic-list li.wv-on::before {
-  content: ''; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; pointer-events: none;
-  border-radius: 0 2px 2px 0;
-  background: linear-gradient(180deg, rgba(233, 207, 142, .9), rgba(233, 207, 142, .22));
+/* 有效行：左缘金刻度 + 暖金渐隐底 + 提亮字色，和无效灰格一眼分开 */
+.wv-relic-list li.wv-on,
+.wv-relic-list li.wv-on:nth-child(even),
+.wv-relic-list li.wv-on:nth-child(odd) {
+  background: linear-gradient(90deg, rgba(255, 190, 80, .18), rgba(255, 183, 64, .05) 58%, rgba(255, 183, 64, .015));
 }
-/* 无效行：压成平哑暗格（不再参与格子交替），文字降一档到 t7。
-   层级靠「面」（有效=亮格+金刻度 / 无效=暗格+无标记）承担，而不是把字压到看不清 */
+.wv-relic-list li.wv-on::before {
+  content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2.5px; pointer-events: none;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, rgba(255, 214, 124, .98), rgba(233, 207, 142, .28));
+  box-shadow: 0 0 7px rgba(255, 196, 84, .45);
+}
+.wv-relic-list li.wv-on .wv-k { color: #F4FAFF; font-weight: 600; }
+.wv-relic-list li.wv-on .wv-v { color: #6AF4B1; font-weight: 800; }
+.wv-relic-list li.wv-on .wv-eq {
+  color: #FFD35C; background: rgba(28, 22, 8, .90); border-color: rgba(255, 199, 92, .52);
+}
+/* 无效行：直接置灰（中性灰底 + 灰字 + 灰芯片），不再保留蓝色底与彩度 */
 .wv-relic-list li.wv-off,
 .wv-relic-list li.wv-off:nth-child(even),
-.wv-relic-list li.wv-off:nth-child(odd) { background: rgba(4, 12, 24, .46); }
-.wv-relic-list li.wv-off .wv-k, .wv-relic-list li.wv-off .wv-v { color: var(--wv-t7); }
-.wv-relic-list li.wv-off .wv-eq { color: var(--wv-t7); border-color: rgba(140, 178, 230, .14); }
-.wv-relic-list li.wv-off .wv-up { background-image: url(./imgs/up-num-icon0.png); }
+.wv-relic-list li.wv-off:nth-child(odd) { background: rgba(26, 30, 37, .58); }
+.wv-relic-list li.wv-off .wv-k, .wv-relic-list li.wv-off .wv-v { color: #7C8490; font-weight: 400; }
+.wv-relic-list li.wv-off .wv-eq {
+  color: #7C8490; background: rgba(26, 30, 37, .90); border-color: rgba(150, 158, 170, .16);
+}
+.wv-relic-list li.wv-off .wv-up { background-image: url(./imgs/up-num-icon0.png); filter: grayscale(1); opacity: .55; }
 .wv-relic-div { position: relative; height: 1px; margin: 1px 0; background: linear-gradient(90deg, rgba(140, 178, 230, .06), rgba(140, 178, 230, .28), rgba(140, 178, 230, .06)); }
 /* 分隔线点缀：中央金菱形（对齐 HUD 分段条的菱形语言）+ 两侧 3px 刻点 */
 .wv-relic-div::after {
@@ -1334,9 +1365,9 @@ body, .container { width: 600px; padding: 0; margin: 0; }
 }
 .wv-affix.wv-off::after {
   width: 1.5px;
-  background: linear-gradient(180deg, rgba(140, 178, 230, .3), rgba(140, 178, 230, .06));
+  background: linear-gradient(180deg, rgba(140, 148, 160, .34), rgba(140, 148, 160, .05));
 }
-.wv-affix.wv-off::before { opacity: .32; }
+.wv-affix.wv-off::before { opacity: .16; filter: grayscale(1); }
 
 /* ---- 15. 圣遗物卡 / 评分卡：顶部按评级色渐隐色条（色值由模板以 --rl 传入） ---- */
 .wv-relic::after, .wv-rscore::after {
@@ -1435,3 +1466,701 @@ body, .container { width: 600px; padding: 0; margin: 0; }
 .wv-src-list { display: flex; flex-wrap: wrap; gap: 3px 12px; }
 .wv-src-i { font-size: 11px; line-height: 1.55; color: var(--wv-t5); }
 .wv-src-i b { font-weight: 700; color: var(--wv-t2); margin-left: 4px; }
+
+/* ==========================================================================
+   第 39 轮：整卡外框饰件（wv-fdec）
+   --------------------------------------------------------------------------
+   物理边界：卡片外层 padding 只有 10px，饰件全部压在 0~10px 的框带里，
+   不向内容区（x/y ≥ 11.5px）延伸，避免压到立绘/头像/面板文字。
+   构成：四角「外包角弧 + 菱钉 + 沿边刻度点」、上下边「中徽」、
+        左右中段「导轨菱标」、左右 27% / 73% 处的「小菱钉」。
+   ========================================================================== */
+.wv-fdec { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.wv-fdec > * { position: absolute; display: block; pointer-events: none; }
+
+/* ---- 1. 四角角花 ---- */
+.wv-fdec-c { width: 96px; height: 96px; }
+.wv-fdec-tl { left: 0; top: 0; }
+.wv-fdec-tr { right: 0; top: 0; transform: scaleX(-1); }
+.wv-fdec-bl { left: 0; bottom: 0; transform: scaleY(-1); }
+.wv-fdec-br { right: 0; bottom: 0; transform: scale(-1, -1); }
+
+/* 外层金色包角弧：贴在卡片外沿，给冰蓝细边"包金角" */
+.wv-fdec-c::before {
+  content: ''; position: absolute; left: 1px; top: 1px; width: 24px; height: 24px;
+  border-top: 2px solid rgba(247, 224, 166, .95);
+  border-left: 2px solid rgba(247, 224, 166, .95);
+  border-top-left-radius: 7px;
+  filter: drop-shadow(0 0 3px rgba(233, 207, 142, .50));
+}
+/* 沿边延伸的刻度带：金点 + 渐隐金线 + 冰蓝小点（横向 + 纵向各一组） */
+.wv-fdec-c {
+  background-image:
+    radial-gradient(circle, rgba(255, 232, 163, .95) 0 1.8px, rgba(255, 232, 163, 0) 2.6px),
+    radial-gradient(circle, rgba(140, 196, 255, .85) 0 1.5px, rgba(140, 196, 255, 0) 2.3px),
+    radial-gradient(circle, rgba(255, 232, 163, .95) 0 1.8px, rgba(255, 232, 163, 0) 2.6px),
+    radial-gradient(circle, rgba(140, 196, 255, .85) 0 1.5px, rgba(140, 196, 255, 0) 2.3px),
+    linear-gradient(90deg, rgba(240, 215, 154, .70), rgba(240, 215, 154, 0)),
+    linear-gradient(180deg, rgba(240, 215, 154, .70), rgba(240, 215, 154, 0));
+  background-size: 7px 7px, 6px 6px, 7px 7px, 6px 6px, 26px 1.5px, 1.5px 26px;
+  background-position:
+    50px 2.5px, 86px 3.5px,
+    2.5px 50px, 3.5px 86px,
+    59px 5.5px, 5.5px 59px;
+  background-repeat: no-repeat;
+}
+/* 角尖菱钉：压在 40px 括号拐角上，深色包边 + 金渐变 + 辉光 */
+.wv-fdec-c b {
+  position: absolute; left: 6.5px; top: 6.5px; width: 8px; height: 8px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #FFF1C7, #F2C867 48%, #9E7624);
+  box-shadow:
+    0 0 0 2px rgba(6, 12, 24, .94),
+    0 0 9px rgba(246, 210, 120, .75);
+}
+
+/* ---- 2. 上下边中徽（菱形 + 双翼线 + 端点金珠） ---- */
+.wv-fdec-crest { left: 50%; width: 176px; height: 12px; margin-left: -88px; }
+.wv-fdec-top { top: 0; }
+.wv-fdec-bot { bottom: 0; transform: scaleY(-1); }
+.wv-fdec-crest::before {
+  content: ''; position: absolute; left: 50%; top: 1px; width: 8px; height: 8px;
+  margin-left: -4px; transform: rotate(45deg);
+  background: linear-gradient(135deg, #FFF2CC, #F3CA6B 48%, #9E7624);
+  box-shadow:
+    0 0 0 2.2px rgba(6, 12, 24, .95),
+    0 0 10px rgba(246, 210, 120, .72);
+}
+.wv-fdec-crest::after {
+  content: ''; position: absolute; left: 18px; right: 18px; top: 4.75px; height: 1.5px;
+  background: linear-gradient(90deg, rgba(240, 215, 154, 0), rgba(240, 215, 154, .80) 14%, rgba(240, 215, 154, .95) 50%, rgba(240, 215, 154, .80) 86%, rgba(240, 215, 154, 0));
+  box-shadow: 0 0 0 2px rgba(6, 12, 24, .86);
+}
+.wv-fdec-crest {
+  background-image:
+    radial-gradient(circle, rgba(255, 232, 163, .95) 0 2px, rgba(255, 232, 163, 0) 2.8px),
+    radial-gradient(circle, rgba(140, 196, 255, .85) 0 1.6px, rgba(140, 196, 255, 0) 2.4px),
+    radial-gradient(circle, rgba(255, 232, 163, .95) 0 2px, rgba(255, 232, 163, 0) 2.8px),
+    radial-gradient(circle, rgba(140, 196, 255, .85) 0 1.6px, rgba(140, 196, 255, 0) 2.4px);
+  background-size: 7px 7px, 6px 6px, 7px 7px, 6px 6px;
+  background-position: 12px 3.5px, 22px 3.5px, right 12px top 3.5px, right 22px top 3.5px;
+  background-repeat: no-repeat;
+}
+
+/* ---- 3. 左右中段导轨（竖线 + 菱标 + 两道内伸短刻） ---- */
+.wv-fdec-rail { top: 50%; width: 10px; height: 96px; margin-top: -48px; }
+.wv-fdec-left { left: 0; }
+.wv-fdec-right { right: 0; transform: scaleX(-1); }
+.wv-fdec-rail::before {
+  content: ''; position: absolute; left: 4px; top: 0; bottom: 0; width: 1.5px;
+  background: linear-gradient(180deg,
+    rgba(240, 215, 154, 0), rgba(240, 215, 154, .70) 18%,
+    rgba(140, 196, 255, .66) 50%,
+    rgba(240, 215, 154, .70) 82%, rgba(240, 215, 154, 0));
+}
+.wv-fdec-rail::after {
+  content: ''; position: absolute; left: 1.5px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #FFF1C7, #F2C868 50%, #9C7422);
+  box-shadow:
+    0 0 0 2px rgba(6, 12, 24, .94),
+    0 0 8px rgba(246, 210, 120, .72);
+}
+.wv-fdec-rail {
+  background-image:
+    linear-gradient(rgba(240, 215, 154, .80), rgba(240, 215, 154, .80)),
+    linear-gradient(rgba(140, 196, 255, .72), rgba(140, 196, 255, .72));
+  background-size: 5px 1.5px, 5px 1.5px;
+  background-position: 4px 15px, 4px calc(100% - 15px);
+  background-repeat: no-repeat;
+}
+
+/* ---- 4. 左右边 27% / 73% 小菱钉 ---- */
+.wv-fdec-stud {
+  width: 6px; height: 6px; transform: rotate(45deg);
+  background: linear-gradient(135deg, #FFF0C4, #E8B54E 55%, #9C7422);
+  box-shadow:
+    0 0 0 1.5px rgba(6, 12, 24, .92),
+    0 0 6px rgba(246, 210, 120, .55);
+}
+.wv-fdec-s1 { left: 3px; top: 27%; }
+.wv-fdec-s2 { right: 3px; top: 27%; }
+.wv-fdec-s3 { left: 3px; top: 73%; }
+.wv-fdec-s4 { right: 3px; top: 73%; }
+
+/* ==========================================================================
+   第 39 轮修订：外框饰件改回「细线玻璃」语言
+   --------------------------------------------------------------------------
+   上一版的厚金包角、大菱钉、黑底中徽太抢、和全卡的细线玻璃风不搭，这里整体替换：
+   只保留 5px 小菱节点、1px 浅金/冰蓝渐隐细线、角部柔光，全部压在 0~10px 框带内。
+   （旧规则不删，靠后面同选择器覆盖，方便回退查看）
+   ========================================================================== */
+.wv-fdec-c {
+  width: 92px; height: 92px;
+  background-image:
+    radial-gradient(64px 64px at 0 0, rgba(190, 225, 255, .28), rgba(130, 185, 255, .08) 36%, rgba(130, 185, 255, 0) 72%),
+    linear-gradient(90deg, rgba(247, 226, 172, .55), rgba(247, 226, 172, 0)),
+    linear-gradient(180deg, rgba(247, 226, 172, .55), rgba(247, 226, 172, 0)),
+    radial-gradient(circle, rgba(190, 222, 255, .75) 0 1.4px, rgba(190, 222, 255, 0) 2.2px);
+  background-size: 64px 64px, 26px 1px, 1px 26px, 5px 5px;
+  background-position: 0 0, 58px 9px, 9px 58px, 86px 7px;
+  background-repeat: no-repeat;
+}
+.wv-fdec-c::before {
+  content: ''; position: absolute; left: 7px; top: 7px; width: 5px; height: 5px;
+  right: auto; bottom: auto;
+  border: 0; border-radius: 0;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #FAE9BE, #D8B469 52%, #9C7A34);
+  box-shadow:
+    0 0 0 1.5px rgba(6, 12, 24, .86),
+    0 0 6px rgba(240, 215, 154, .40);
+  filter: none;
+}
+.wv-fdec-crest {
+  left: 50%; width: 140px; height: 12px; margin-left: -70px;
+  background-image:
+    radial-gradient(circle, rgba(247, 226, 172, .85) 0 1.4px, rgba(247, 226, 172, 0) 2.2px),
+    radial-gradient(circle, rgba(160, 204, 255, .70) 0 1.2px, rgba(160, 204, 255, 0) 2px),
+    radial-gradient(circle, rgba(247, 226, 172, .85) 0 1.4px, rgba(247, 226, 172, 0) 2.2px),
+    radial-gradient(circle, rgba(160, 204, 255, .70) 0 1.2px, rgba(160, 204, 255, 0) 2px);
+  background-size: 5px 5px, 4px 4px, 5px 5px, 4px 4px;
+  background-position: 8px 5px, 16px 6px, right 8px top 5px, right 16px top 6px;
+  background-repeat: no-repeat;
+}
+.wv-fdec-top { top: 2px; }
+.wv-fdec-bot { bottom: 2px; transform: scaleY(-1); }
+.wv-fdec-crest::before {
+  content: ''; position: absolute; left: 50%; top: 2.5px; width: 5px; height: 5px;
+  margin-left: -2.5px; transform: rotate(45deg);
+  background: linear-gradient(135deg, #FAE9BE, #D8B469 52%, #9C7A34);
+  box-shadow:
+    0 0 0 1.5px rgba(6, 12, 24, .88),
+    0 0 6px rgba(240, 215, 154, .42);
+}
+.wv-fdec-crest::after {
+  content: ''; position: absolute; left: 22px; right: 22px; top: 4.5px; height: 1px;
+  background: linear-gradient(90deg, rgba(247, 226, 172, 0), rgba(247, 226, 172, .55) 16%, rgba(247, 226, 172, .75) 50%, rgba(247, 226, 172, .55) 84%, rgba(247, 226, 172, 0));
+  box-shadow: 0 0 4px rgba(240, 215, 154, .20);
+}
+.wv-fdec-rail { top: 50%; width: 9px; height: 48px; margin-top: -24px; background-image: none; }
+.wv-fdec-left { left: 1px; }
+.wv-fdec-right { right: 1px; transform: scaleX(-1); }
+.wv-fdec-rail::before {
+  content: ''; position: absolute; left: 3.5px; top: 0; bottom: 0; width: 1px;
+  background: linear-gradient(180deg,
+    rgba(247, 226, 172, 0), rgba(247, 226, 172, .55) 22%,
+    rgba(146, 198, 255, .60) 50%,
+    rgba(247, 226, 172, .55) 78%, rgba(247, 226, 172, 0));
+}
+.wv-fdec-rail::after {
+  content: ''; position: absolute; left: 1.5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #FAE9BE, #D8B469 52%, #9C7A34);
+  box-shadow:
+    0 0 0 1.5px rgba(6, 12, 24, .88),
+    0 0 6px rgba(240, 215, 154, .40);
+}
+
+/* ==========================================================================
+   第 40 轮：整体立体感 / 层次感 / 质感升级（磨砂玻璃 + 倒角高光 + 厚落影）
+   --------------------------------------------------------------------------
+   深色界面的"立体"不靠黑投影，而靠 4 件事：
+     ① 面的受光渐变（左上亮、右下暗）
+     ② 倒角边（上/左 1px 亮边 + 下/右 1px 暗边）
+     ③ 与背景拉开两级明度差（底 < 面板 < 贴片）
+     ④ 双层落影（近距接触影 + 远距扩散影）和极弱的冰蓝环境光
+   ========================================================================== */
+
+/* ---- 整卡：更深邃的玻璃底景 + 内倒角 + 外悬浮影 ---- */
+.wv {
+  border-color: rgba(126, 178, 248, .40);
+  box-shadow:
+    inset 0 1px 0 rgba(200, 230, 255, .22),
+    inset 0 0 0 1px rgba(6, 13, 26, .55),
+    inset 0 0 92px -16px rgba(2, 6, 16, .68),
+    0 0 0 1.5px rgba(4, 9, 18, .92),
+    0 20px 44px -16px rgba(0, 0, 0, .88),
+    0 0 36px -8px rgba(78, 160, 255, .32);
+}
+.wv::after {
+  background-image:
+    radial-gradient(85% 34% at 16% 0%, rgba(120, 178, 255, .20), rgba(70, 128, 255, .05) 42%, rgba(70, 128, 255, 0) 72%),
+    radial-gradient(75% 30% at 100% 100%, rgba(60, 126, 255, .16), rgba(60, 126, 255, 0) 72%),
+    linear-gradient(180deg, rgba(175, 214, 255, .07) 0%, rgba(255, 255, 255, 0) 12%, rgba(0, 0, 0, 0) 82%, rgba(0, 0, 0, .26) 100%),
+    repeating-linear-gradient(52deg, rgba(140, 178, 230, .05) 0 1px, rgba(140, 178, 230, 0) 1px 22px),
+    repeating-linear-gradient(-52deg, rgba(140, 178, 230, .04) 0 1px, rgba(140, 178, 230, 0) 1px 22px),
+    repeating-linear-gradient(180deg, rgba(233, 207, 142, .55) 0 1px, rgba(233, 207, 142, 0) 1px 8px),
+    repeating-linear-gradient(180deg, rgba(233, 207, 142, .55) 0 1px, rgba(233, 207, 142, 0) 1px 8px);
+  background-size: auto, auto, auto, auto, auto, 3px 42%, 3px 42%;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 3px 0, right 3px bottom 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, no-repeat, no-repeat;
+}
+
+/* ---- 大面板（分区/属性/武器/天赋/评级）：磨砂玻璃倒角面 ---- */
+.wv-sect, .wv-panel, .wv-talent-panel, .wv-rating, .wv-hdr {
+  border-color: rgba(126, 180, 250, .24);
+  border-top-color: rgba(192, 226, 255, .46);
+  border-bottom-color: rgba(24, 50, 94, .62);
+  backdrop-filter: blur(9px) saturate(1.25);
+  -webkit-backdrop-filter: blur(9px) saturate(1.25);
+}
+.wv-sect, .wv-panel, .wv-talent-panel, .wv-rating {
+  background-color: rgba(21, 42, 78, .95);
+  background-image:
+    var(--wv-noise),
+    linear-gradient(135deg, rgba(255, 255, 255, .11) 0%, rgba(255, 255, 255, .035) 15%, rgba(255, 255, 255, 0) 32%),
+    linear-gradient(180deg, rgba(148, 198, 255, .17) 0%, rgba(80, 132, 226, .06) 26%, rgba(3, 9, 20, .26) 100%),
+    linear-gradient(118deg, rgba(190, 225, 255, 0) 39%, rgba(190, 225, 255, .055) 47%, rgba(255, 255, 255, .085) 50%, rgba(190, 225, 255, .04) 53%, rgba(190, 225, 255, 0) 61%);
+  background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .34),
+    inset 0 2px 0 rgba(255, 255, 255, .06),
+    inset 0 -1px 0 rgba(2, 6, 16, .58),
+    inset 0 0 36px -14px rgba(120, 180, 255, .22),
+    0 2px 3px rgba(0, 0, 0, .45),
+    0 10px 22px -10px rgba(0, 0, 0, .70),
+    0 22px 42px -24px rgba(0, 0, 0, .85),
+    0 0 26px -14px rgba(80, 160, 255, .35);
+}
+/* 头部信息条单独配色（深一档的玻璃条） */
+.wv-hdr {
+  background-color: rgba(17, 36, 68, .96);
+  background-image:
+    var(--wv-noise),
+    linear-gradient(135deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .03) 16%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(180deg, rgba(146, 196, 255, .16) 0%, rgba(4, 10, 22, .24) 100%);
+  background-size: 160px 160px, 100% 100%, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .30),
+    inset 0 -1px 0 rgba(2, 6, 16, .55),
+    inset 0 0 28px -12px rgba(120, 180, 255, .20),
+    0 2px 3px rgba(0, 0, 0, .45),
+    0 9px 20px -10px rgba(0, 0, 0, .70),
+    0 0 24px -14px rgba(80, 160, 255, .35);
+}
+.wv-rating {
+  background-image:
+    radial-gradient(circle at 50px 50px, rgba(164, 132, 255, .18), rgba(120, 100, 240, 0) 64%),
+    var(--wv-noise),
+    linear-gradient(135deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 32%),
+    linear-gradient(180deg, rgba(148, 198, 255, .16) 0%, rgba(80, 132, 226, .05) 28%, rgba(3, 9, 20, .26) 100%);
+  background-size: auto, 160px 160px, 100% 100%, 100% 100%;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+}
+.wv-avatar {
+  box-shadow:
+    0 0 0 1.5px rgba(255, 236, 190, .68),
+    0 0 0 4px rgba(8, 18, 35, .96),
+    0 0 0 5px rgba(164, 198, 242, .30),
+    0 0 0 8px rgba(140, 178, 230, .12),
+    0 6px 14px -4px rgba(0, 0, 0, .78),
+    0 0 18px rgba(233, 207, 142, .24),
+    0 0 18px -2px var(--wv-elem, #9FB2C8);
+}
+.wv-badge {
+  background: linear-gradient(180deg, rgba(28, 52, 94, .88), rgba(8, 16, 30, .86));
+  border-color: rgba(170, 205, 255, .34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .22),
+    inset 0 0 12px rgba(92, 196, 255, .14),
+    0 4px 10px -4px rgba(0, 0, 0, .65),
+    0 0 10px -2px rgba(92, 196, 255, .28);
+}
+.wv-char-name { text-shadow: 0 1px 1px rgba(0, 0, 0, .55), 0 0 15px rgba(140, 190, 255, .28); }
+.wv-chip {
+  background: linear-gradient(180deg, rgba(184, 214, 255, .16), rgba(184, 214, 255, .05));
+  border: 1px solid rgba(170, 205, 255, .16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 1px 3px rgba(0, 0, 0, .32);
+}
+.wv-cn {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .16),
+    inset 0 -1px 0 rgba(0, 0, 0, .35),
+    0 3px 7px -3px rgba(0, 0, 0, .65);
+}
+
+/* ---- 立绘卡 + 评级卡：更厚的悬浮感 ---- */
+.wv-art-card {
+  border: 1px solid rgba(243, 223, 174, .52);
+  box-shadow:
+    0 0 0 1px rgba(4, 10, 20, .90),
+    0 0 0 3px rgba(150, 190, 250, .12),
+    inset 0 1px 0 rgba(255, 255, 255, .28),
+    inset 0 0 0 1px rgba(255, 255, 255, .07),
+    inset 0 0 62px -16px rgba(2, 6, 16, .72),
+    0 6px 14px -6px rgba(0, 0, 0, .65),
+    0 16px 32px -14px rgba(0, 0, 0, .85),
+    0 0 24px -10px rgba(110, 170, 255, .28);
+}
+.wv-art-fade {
+  height: 46%;
+  background: linear-gradient(180deg, rgba(4, 10, 20, 0) 0%, rgba(4, 10, 20, .36) 52%, rgba(4, 10, 20, .84) 100%);
+}
+.wv-nameplate {
+  left: 10px; bottom: 12px; padding: 4px 10px 4px 11px;
+  background: rgba(7, 15, 30, .58);
+  border: 1px solid rgba(220, 232, 255, .22);
+  border-radius: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 4px 12px -4px rgba(0, 0, 0, .62);
+  backdrop-filter: blur(8px) saturate(1.2);
+  -webkit-backdrop-filter: blur(8px) saturate(1.2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .7);
+}
+.wv-rating-ring { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .45)); }
+
+/* ---- 小卡/贴片（圣遗物、评分、词条、排行）：磨砂玻璃倒角 + 厚度三层影 ---- */
+.wv-affix, .wv-relic, .wv-rscore, .wv-rank-cell {
+  border-color: rgba(126, 180, 250, .20);
+  border-top-color: rgba(200, 230, 255, .36);
+  border-bottom-color: rgba(14, 32, 64, .72);
+  background-color: rgba(25, 50, 94, .96);
+  background-image:
+    var(--wv-noise),
+    linear-gradient(135deg, rgba(255, 255, 255, .10) 0%, rgba(255, 255, 255, .03) 15%, rgba(255, 255, 255, 0) 32%),
+    linear-gradient(118deg, transparent 38%, rgba(190, 225, 255, .055) 47%, rgba(255, 255, 255, .085) 50%, transparent 60%),
+    linear-gradient(180deg, rgba(146, 196, 255, .20) 0%, rgba(90, 140, 230, .05) 30%, rgba(3, 9, 20, .28) 100%);
+  background-size: 160px 160px, 100% 100%, 100% 100%, 100% 100%;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .30),
+    inset 0 -1px 0 rgba(2, 6, 16, .55),
+    inset 0 0 24px -12px rgba(130, 190, 255, .30),
+    0 2px 3px rgba(0, 0, 0, .45),
+    0 7px 15px -5px rgba(0, 0, 0, .72),
+    0 14px 28px -18px rgba(0, 0, 0, .85);
+  backdrop-filter: blur(8px) saturate(1.18);
+  -webkit-backdrop-filter: blur(8px) saturate(1.18);
+}
+/* 有效词条卡：保留琥珀金识别色，同时补上更亮的倒角高光与厚度影 */
+.wv-affix:not(.wv-off) {
+  background-color: rgba(30, 53, 94, .85);
+  background-image:
+    var(--wv-noise),
+    linear-gradient(135deg, rgba(255, 236, 190, .10), rgba(255, 236, 190, 0) 32%),
+    linear-gradient(180deg, rgba(255, 190, 76, .30) 0%, rgba(255, 178, 56, .10) 44%, rgba(4, 9, 20, .26) 100%);
+  background-size: 160px 160px, 100% 100%, 100% 100%;
+  border-color: rgba(255, 208, 104, .88);
+  border-top-color: rgba(255, 236, 184, .96);
+  border-bottom-color: rgba(172, 116, 24, .70);
+  box-shadow:
+    0 0 0 1px rgba(255, 202, 92, .20),
+    0 0 16px rgba(255, 183, 64, .30),
+    inset 0 1px 0 rgba(255, 246, 214, .42),
+    inset 0 -1px 0 rgba(70, 40, 6, .55),
+    inset 0 0 20px rgba(255, 190, 70, .24),
+    0 3px 4px rgba(0, 0, 0, .45),
+    0 9px 16px -6px rgba(0, 0, 0, .72);
+}
+/* 无效词条卡：保持中性灰（哑光、凹进去），不参与玻璃高光 */
+.wv-affix.wv-off {
+  background-color: rgba(30, 34, 42, .92);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(0, 0, 0, .14));
+  border-color: rgba(160, 168, 182, .10);
+  border-top-color: rgba(180, 188, 200, .10);
+  border-bottom-color: rgba(8, 10, 14, .55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .03),
+    inset 0 0 10px -4px rgba(0, 0, 0, .55);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.wv-relic-icon {
+  box-shadow:
+    0 0 0 1px rgba(245, 225, 176, .38),
+    0 0 0 3px rgba(8, 16, 32, .92),
+    0 0 0 4px rgba(150, 190, 250, .20),
+    0 6px 12px -4px rgba(0, 0, 0, .72),
+    0 0 14px -4px rgba(120, 170, 255, .22);
+}
+
+/* ---- 伤害表 / 说明区 / 数据来源：统一倒角玻璃块 ---- */
+.wv-table {
+  border: 1px solid rgba(130, 182, 248, .18);
+  border-top-color: rgba(190, 224, 255, .30);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    inset 0 0 25px -12px rgba(120, 180, 255, .16),
+    0 6px 16px -8px rgba(0, 0, 0, .62),
+    0 14px 30px -22px rgba(0, 0, 0, .75);
+  background-color: rgba(10, 24, 48, .55);
+}
+.wv-tr.wv-head {
+  background: linear-gradient(180deg, rgba(233, 207, 142, .17), rgba(233, 207, 142, .06));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.wv-notes {
+  border-color: rgba(126, 180, 250, .20);
+  border-top-color: rgba(190, 224, 255, .30);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .20),
+    inset 0 -1px 0 rgba(2, 6, 16, .55),
+    inset 0 0 26px -14px rgba(120, 180, 255, .18),
+    0 8px 18px -10px rgba(0, 0, 0, .68);
+}
+.wv-dmg-src {
+  border-color: rgba(126, 180, 250, .20);
+  border-top-color: rgba(190, 224, 255, .26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 4px 12px -7px rgba(0, 0, 0, .60);
+}
+/* ---- 文字/标题的浮雕高光（让信息层级再浮起来） ---- */
+.wv-sec-head .wv-t {
+  color: #F2F8FF;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, .60), 0 0 10px rgba(140, 188, 255, .42);
+}
+.wv-sec-head .wv-no {
+  box-shadow: 0 0 8px -2px rgba(233, 207, 142, .45), inset 0 1px 0 rgba(255, 255, 255, .26), 0 1px 2px rgba(0, 0, 0, .50);
+}
+.wv-stat-row .wv-v2 { text-shadow: 0 1px 1px rgba(0, 0, 0, .55), 0 0 10px rgba(233, 207, 142, .26); }
+.wv-relic-list .wv-r-main .wv-v { text-shadow: 0 1px 1px rgba(0, 0, 0, .50); }
+.wv-wpn-name { text-shadow: 0 1px 1px rgba(0, 0, 0, .50); }
+
+/* ==========================================================================
+   第 41 轮：立体感再强化 —— 让「浮起」一眼可见
+   --------------------------------------------------------------------------
+   上一版只靠柔和渐变+软阴影，1:1 下仍偏平。这一轮用更明确的物理信号：
+     ① 顶部 1px 高光条 + 亮色上/左描边 + 深色下/右描边（清晰的倒角）
+     ② 面板/小卡下沿「实体厚度」硬边（0 2~3px 0 深色）+ 近距接触影 + 远距扩散影
+     ③ 左上角斜向玻璃反光楔形加宽提亮
+     ④ 大面板明度抬一档，与更暗的底板/缝隙拉开层级
+   ========================================================================== */
+.wv::after {
+  background-image:
+    radial-gradient(90% 36% at 14% 0%, rgba(120, 178, 255, .24), rgba(70, 128, 255, .06) 42%, rgba(70, 128, 255, 0) 72%),
+    radial-gradient(80% 32% at 100% 100%, rgba(60, 126, 255, .18), rgba(60, 126, 255, 0) 72%),
+    linear-gradient(180deg, rgba(185, 222, 255, .09) 0%, rgba(255, 255, 255, 0) 10%, rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, .32) 100%),
+    repeating-linear-gradient(52deg, rgba(140, 178, 230, .05) 0 1px, rgba(140, 178, 230, 0) 1px 22px),
+    repeating-linear-gradient(-52deg, rgba(140, 178, 230, .04) 0 1px, rgba(140, 178, 230, 0) 1px 22px),
+    repeating-linear-gradient(180deg, rgba(233, 207, 142, .55) 0 1px, rgba(233, 207, 142, 0) 1px 8px),
+    repeating-linear-gradient(180deg, rgba(233, 207, 142, .55) 0 1px, rgba(233, 207, 142, 0) 1px 8px);
+  background-size: auto, auto, auto, auto, auto, 3px 42%, 3px 42%;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 3px 0, right 3px bottom 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat, no-repeat, no-repeat;
+}
+
+.wv-sect, .wv-panel, .wv-talent-panel, .wv-rating, .wv-hdr {
+  border-style: solid; border-width: 1px;
+  border-top-color: rgba(224, 242, 255, .64);
+  border-left-color: rgba(168, 208, 255, .34);
+  border-right-color: rgba(18, 40, 80, .74);
+  border-bottom-color: rgba(8, 22, 50, .94);
+}
+.wv-sect, .wv-panel, .wv-talent-panel, .wv-rating {
+  background-color: rgba(21, 43, 82, .82);
+  background-image:
+    linear-gradient(90deg, rgba(210, 236, 255, 0), rgba(210, 236, 255, .55) 14%, rgba(245, 252, 255, .84) 50%, rgba(210, 236, 255, .55) 86%, rgba(210, 236, 255, 0)),
+    var(--wv-noise),
+    linear-gradient(126deg, rgba(255, 255, 255, .15) 0%, rgba(255, 255, 255, .05) 16%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(180deg, rgba(160, 206, 255, .26) 0%, rgba(96, 146, 236, .09) 20%, rgba(10, 22, 46, .16) 55%, rgba(2, 7, 18, .38) 100%);
+  background-size: 100% 1px, 160px 160px, 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .46),
+    inset 0 -2px 0 rgba(1, 5, 14, .68),
+    inset 0 0 44px -14px rgba(120, 185, 255, .28),
+    0 3px 0 rgba(4, 10, 24, .92),
+    0 4px 0 rgba(88, 156, 246, .12),
+    0 6px 6px -2px rgba(0, 0, 0, .55),
+    0 16px 26px -10px rgba(0, 0, 0, .80),
+    0 28px 46px -26px rgba(0, 0, 0, .90),
+    0 0 30px -10px rgba(76, 158, 255, .40);
+}
+.wv-hdr {
+  background-color: rgba(18, 38, 74, .86);
+  background-image:
+    linear-gradient(90deg, rgba(210, 236, 255, 0), rgba(210, 236, 255, .50) 14%, rgba(245, 252, 255, .78) 50%, rgba(210, 236, 255, .50) 86%, rgba(210, 236, 255, 0)),
+    var(--wv-noise),
+    linear-gradient(126deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .045) 16%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(180deg, rgba(150, 202, 255, .24) 0%, rgba(90, 140, 230, .08) 24%, rgba(3, 9, 20, .34) 100%);
+  background-size: 100% 1px, 160px 160px, 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .42),
+    inset 0 -2px 0 rgba(1, 5, 14, .62),
+    inset 0 0 36px -14px rgba(120, 185, 255, .26),
+    0 2px 0 rgba(4, 10, 24, .90),
+    0 3px 0 rgba(88, 156, 246, .10),
+    0 5px 5px -2px rgba(0, 0, 0, .50),
+    0 12px 22px -10px rgba(0, 0, 0, .75),
+    0 0 26px -12px rgba(76, 158, 255, .36);
+}
+.wv-rating {
+  background-image:
+    linear-gradient(90deg, rgba(210, 236, 255, 0), rgba(210, 236, 255, .50) 14%, rgba(245, 252, 255, .78) 50%, rgba(210, 236, 255, .50) 86%, rgba(210, 236, 255, 0)),
+    radial-gradient(circle at 50px 50px, rgba(164, 132, 255, .22), rgba(120, 100, 240, 0) 64%),
+    var(--wv-noise),
+    linear-gradient(126deg, rgba(255, 255, 255, .15) 0%, rgba(255, 255, 255, .05) 16%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(180deg, rgba(158, 205, 255, .24) 0%, rgba(96, 146, 236, .08) 22%, rgba(2, 7, 18, .36) 100%);
+  background-size: 100% 1px, auto, 160px 160px, 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, repeat, no-repeat, no-repeat;
+}
+.wv-rating-ring {
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, rgba(28, 52, 98, .85), rgba(6, 14, 30, .92) 72%);
+  box-shadow:
+    inset 0 2px 7px rgba(0, 0, 0, .65),
+    inset 0 -1px 0 rgba(180, 215, 255, .22),
+    0 6px 12px -5px rgba(0, 0, 0, .72),
+    0 0 18px -6px rgba(150, 120, 255, .34);
+}
+.wv-art-card {
+  border: 1px solid rgba(248, 228, 178, .62);
+  border-bottom-color: rgba(120, 88, 34, .85);
+  box-shadow:
+    0 0 0 1px rgba(4, 10, 20, .92),
+    0 0 0 3px rgba(150, 190, 250, .14),
+    inset 0 1px 0 rgba(255, 255, 255, .36),
+    inset 0 0 0 1px rgba(255, 255, 255, .08),
+    inset 0 0 64px -16px rgba(2, 6, 16, .72),
+    0 3px 0 rgba(4, 10, 22, .90),
+    0 5px 8px -2px rgba(0, 0, 0, .55),
+    0 18px 34px -14px rgba(0, 0, 0, .88),
+    0 0 26px -10px rgba(110, 170, 255, .30);
+}
+
+/* 小卡/贴片：亮倒角 + 实体厚度 + 玻璃反光 */
+.wv-affix, .wv-relic, .wv-rscore, .wv-rank-cell {
+  border-width: 1px;
+  border-top-color: rgba(224, 242, 255, .50);
+  border-left-color: rgba(150, 196, 255, .24);
+  border-right-color: rgba(14, 34, 68, .80);
+  border-bottom-color: rgba(6, 16, 36, .95);
+  background-color: rgba(26, 52, 98, .84);
+  background-image:
+    linear-gradient(90deg, rgba(210, 236, 255, 0), rgba(210, 236, 255, .42) 14%, rgba(245, 252, 255, .68) 50%, rgba(210, 236, 255, .42) 86%, rgba(210, 236, 255, 0)),
+    var(--wv-noise),
+    linear-gradient(126deg, rgba(255, 255, 255, .14) 0%, rgba(255, 255, 255, .045) 16%, rgba(255, 255, 255, 0) 34%),
+    linear-gradient(118deg, transparent 38%, rgba(190, 225, 255, .06) 47%, rgba(255, 255, 255, .09) 50%, transparent 60%),
+    linear-gradient(180deg, rgba(152, 200, 255, .26) 0%, rgba(92, 142, 232, .07) 28%, rgba(2, 7, 18, .34) 100%);
+  background-size: 100% 1px, 160px 160px, 100% 100%, 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat, no-repeat;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .38),
+    inset 0 -2px 0 rgba(1, 5, 14, .58),
+    inset 0 0 22px -12px rgba(130, 195, 255, .34),
+    0 2px 0 rgba(4, 10, 24, .88),
+    0 3px 0 rgba(88, 156, 246, .10),
+    0 6px 10px -4px rgba(0, 0, 0, .62),
+    0 12px 22px -12px rgba(0, 0, 0, .82);
+}
+/* 有效词条卡：琥珀金倒角 + 金色厚度底沿 */
+.wv-affix:not(.wv-off) {
+  border-top-color: rgba(255, 240, 198, .98);
+  border-left-color: rgba(255, 214, 120, .72);
+  border-right-color: rgba(170, 112, 20, .74);
+  border-bottom-color: rgba(112, 70, 8, .95);
+  background-image:
+    linear-gradient(90deg, rgba(255, 232, 180, 0), rgba(255, 236, 184, .52) 18%, rgba(255, 248, 224, .76) 50%, rgba(255, 236, 184, .52) 82%, rgba(255, 232, 180, 0)),
+    var(--wv-noise),
+    linear-gradient(135deg, rgba(255, 236, 190, .12), rgba(255, 236, 190, 0) 32%),
+    linear-gradient(180deg, rgba(255, 194, 82, .34) 0%, rgba(255, 178, 56, .12) 44%, rgba(4, 9, 20, .30) 100%);
+  background-size: 100% 1px, 160px 160px, 100% 100%, 100% 100%;
+  background-position: 0 0, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat;
+  box-shadow:
+    0 0 0 1px rgba(255, 202, 92, .20),
+    0 0 18px rgba(255, 183, 64, .34),
+    inset 0 1px 0 rgba(255, 248, 220, .46),
+    inset 0 -2px 0 rgba(64, 36, 4, .62),
+    inset 0 0 22px rgba(255, 190, 70, .26),
+    0 2px 0 rgba(96, 58, 6, .90),
+    0 3px 0 rgba(255, 200, 90, .10),
+    0 8px 14px -6px rgba(0, 0, 0, .72);
+}
+/* 无效词条卡：哑光灰、内凹，不参与高光倒角 */
+.wv-affix.wv-off {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, .03), rgba(0, 0, 0, .16));
+  border-color: rgba(160, 168, 182, .10);
+  border-top-color: rgba(180, 188, 200, .08);
+  border-bottom-color: rgba(6, 8, 12, .70);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .025),
+    inset 0 2px 5px rgba(0, 0, 0, .45);
+}
+/* 评级贯通色（MAX/ACE）保留红系光圈，同时补上实体厚度 */
+.wv-relic.wv-grade-MAX, .wv-rscore.wv-grade-MAX {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 224, .46),
+    0 0 0 1px rgba(255, 77, 79, .30),
+    0 0 16px rgba(255, 77, 79, .28),
+    inset 0 0 22px -10px rgba(140, 178, 230, .16),
+    0 2px 0 rgba(4, 10, 24, .88),
+    0 8px 16px -6px rgba(0, 0, 0, .75);
+}
+.wv-relic.wv-grade-ACE, .wv-rscore.wv-grade-ACE {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 226, 222, .36),
+    0 0 0 1px rgba(255, 59, 48, .14),
+    inset 0 0 22px -10px rgba(140, 178, 230, .14),
+    0 2px 0 rgba(4, 10, 24, .88),
+    0 8px 16px -6px rgba(0, 0, 0, .75);
+}
+
+/* ==========================================================================
+   第 43 轮：底部纹路清理
+   --------------------------------------------------------------------------
+   问题：底部同时叠了 ①.wv::before 的 320px 蓝色刻度带、②.wv-fdec-bot 中徽、
+   ③.wv-hud-blocks 的中央菱形（双菱形叠放）、④.wv-hud-blocks::after 被后置规则
+   覆盖成只剩左侧一个小方块 → 底部线条断线/错位/重复。
+   处理：去掉底部刻度带与底部中徽，只保留 HUD 分段条（对称端帽 + 单一中央菱形）；
+        同时去掉 .wv::after 两侧的竖向刻度尺（避免磨砂半透明下面板透出竖纹）。
+   ========================================================================== */
+.wv::before {
+  background-image:
+    linear-gradient(rgba(240, 215, 154, .95), rgba(240, 215, 154, .95)),
+    linear-gradient(rgba(240, 215, 154, .95), rgba(240, 215, 154, .95)),
+    linear-gradient(rgba(240, 215, 154, .95), rgba(240, 215, 154, .95)),
+    linear-gradient(rgba(240, 215, 154, .95), rgba(240, 215, 154, .95)),
+    linear-gradient(rgba(140, 178, 230, .70), rgba(140, 178, 230, .70)),
+    linear-gradient(rgba(140, 178, 230, .70), rgba(140, 178, 230, .70)),
+    linear-gradient(rgba(140, 178, 230, .70), rgba(140, 178, 230, .70)),
+    linear-gradient(rgba(140, 178, 230, .70), rgba(140, 178, 230, .70)),
+    linear-gradient(rgba(240, 215, 154, .34), rgba(240, 215, 154, .34)),
+    linear-gradient(rgba(240, 215, 154, .34), rgba(240, 215, 154, .34)),
+    linear-gradient(rgba(140, 178, 230, .34), rgba(140, 178, 230, .34)),
+    linear-gradient(rgba(140, 178, 230, .34), rgba(140, 178, 230, .34)),
+    linear-gradient(rgba(240, 215, 154, .95), rgba(240, 215, 154, .95)),
+    linear-gradient(rgba(240, 215, 154, .95), rgba(240, 215, 154, .95)),
+    linear-gradient(rgba(240, 215, 154, .95), rgba(240, 215, 154, .95)),
+    linear-gradient(rgba(240, 215, 154, .95), rgba(240, 215, 154, .95));
+  background-size:
+    40px 1.5px, 1.5px 40px, 40px 1.5px, 1.5px 40px,
+    40px 1.5px, 1.5px 40px, 40px 1.5px, 1.5px 40px,
+    22px 1px, 1px 22px, 22px 1px, 1px 22px,
+    5px 5px, 5px 5px, 5px 5px, 5px 5px;
+  background-position:
+    left 6px top 6px, left 6px top 6px, right 6px top 6px, right 6px top 6px,
+    left 6px bottom 6px, left 6px bottom 6px, right 6px bottom 6px, right 6px bottom 6px,
+    left 13px top 13px, left 13px top 13px, right 13px bottom 13px, right 13px bottom 13px,
+    left 2px top 2px, right 2px top 2px, left 2px bottom 2px, right 2px bottom 2px;
+  background-repeat: no-repeat;
+}
+/* 底部不再放中徽（HUD 条已有中央菱形，避免双菱形上下叠放） */
+.wv-fdec-bot { display: none !important; }
+/* HUD 分段条：对称金色端帽 + 单一中央菱形 */
+.wv-hud-blocks::after {
+  content: ''; position: absolute; left: -3px; right: -3px; top: 50%; height: 5px;
+  margin-top: -2.5px; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(240, 215, 154, .9), rgba(240, 215, 154, .9)),
+    linear-gradient(rgba(240, 215, 154, .9), rgba(240, 215, 154, .9));
+  background-size: 3px 5px, 3px 5px;
+  background-position: left center, right center;
+  background-repeat: no-repeat;
+  box-shadow: -3px 0 8px rgba(233, 207, 142, .25), 3px 0 8px rgba(233, 207, 142, .25);
+}
+/* 去掉两侧竖向刻度尺，仅保留底景柔光与斜向网格 */
+.wv::after {
+  background-image:
+    radial-gradient(90% 36% at 14% 0%, rgba(120, 178, 255, .24), rgba(70, 128, 255, .06) 42%, rgba(70, 128, 255, 0) 72%),
+    radial-gradient(80% 32% at 100% 100%, rgba(60, 126, 255, .18), rgba(60, 126, 255, 0) 72%),
+    linear-gradient(180deg, rgba(185, 222, 255, .09) 0%, rgba(255, 255, 255, 0) 10%, rgba(0, 0, 0, 0) 80%, rgba(0, 0, 0, .32) 100%),
+    repeating-linear-gradient(52deg, rgba(140, 178, 230, .05) 0 1px, rgba(140, 178, 230, 0) 1px 22px),
+    repeating-linear-gradient(-52deg, rgba(140, 178, 230, .04) 0 1px, rgba(140, 178, 230, 0) 1px 22px);
+  background-size: auto, auto, auto, auto, auto;
+  background-position: 0 0, 0 0, 0 0, 0 0, 0 0;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, repeat;
+}

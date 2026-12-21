@@ -3,7 +3,61 @@ import { getTargetUid } from './ProfileCommon.js'
 import { Common, Data } from '#miao'
 import { Button, ProfileRank, Player, Character } from '#miao.models'
 
+// 2026-12-01 多人多群调度：面板更新全局串行队列，相邻两次任务起始间隔 ≥15s。
+// 目的：多个用户/群背靠背触发 #米游社更新面板 时直打米游社 API（单次 7~10s），
+// 容易触发风控（1034/验码）。排队者在入队时立刻收到预计等待提示。
+const REFRESH_GAP_MS = 15000
+const REFRESH_QUEUE_MAX = 10
+const refreshQueue = {
+  chain: Promise.resolve(),
+  lastStart: 0,
+  pending: 0, // 含正在执行的 1 个
+}
+
+/**
+ * 面板更新调度入口：入队 → 等待轮次 → 执行 doRefresh。
+ * 排队期间用户会先收到一条排队提示；同一用户重复排队不去重（各自跑各自的面板）。
+ */
+async function scheduleRefresh (e, fromMys = false) {
+  const others = refreshQueue.pending
+  if (others >= REFRESH_QUEUE_MAX) {
+    e._isReplyed || e.reply('当前面板更新排队较多，请一分钟后再试~')
+    e._isReplyed = true
+    return true
+  }
+  const estimateMs = Math.max(0, refreshQueue.lastStart + REFRESH_GAP_MS - Date.now())
+    + Math.max(0, others - 1) * REFRESH_GAP_MS
+  if (estimateMs > 3000) {
+    e.reply(`面板更新排队中：前面还有 ${others} 个，预计等待约 ${Math.ceil(estimateMs / 1000)} 秒（多人使用会依次间隔 15 秒，防止米游社风控）`)
+  }
+
+  refreshQueue.pending++
+  const task = refreshQueue.chain.then(async () => {
+    const wait = Math.max(0, refreshQueue.lastStart + REFRESH_GAP_MS - Date.now())
+    if (wait > 0) {
+      await new Promise(resolve => setTimeout(resolve, wait))
+    }
+    refreshQueue.lastStart = Date.now()
+    try {
+      return await ProfileList.doRefresh(e, fromMys)
+    } finally {
+      refreshQueue.pending--
+    }
+  })
+  // 任务失败不能毒化队列：吞掉异常保持链路 resolved，让后续排队继续跑
+  refreshQueue.chain = task.catch((err) => {
+    logger?.warn?.(`[miao][面板更新调度] 任务异常：${err?.message || err}`)
+    return false
+  })
+  return await task
+}
+
 const ProfileList = {
+  // 2026-12-02 修复：scheduleRefresh 此前为模块级函数，未挂到对象上，
+  // 导致 ProfileList.refresh/refreshMys 及 Lotus 桥接调用报
+  // "ProfileList.scheduleRefresh is not a function"
+  scheduleRefresh,
+
   /**
    * 实际的刷新面板逻辑
    * @param e
@@ -19,11 +73,20 @@ const ProfileList = {
 
     // 数据更新
     let player = Player.create(e)
+    // 每次刷新前清掉上一轮的 CK 失效标记（同一个 e 可能被连续复用）
+    e._mysCkInvalid = 0
     await player.refreshProfile(2, fromMys)    
 
     if (!player?._update?.length) {
-      e._isReplyed || e.reply(['获取角色面板数据失败，请确认角色已在游戏内橱窗展示，并开放了查看详情。设置完毕后请5分钟后再进行请求~', new Button(e).profileList(uid)])
-      e._isReplyed = true
+      // 2026-12-04：CK 失效与「橱窗没开」原来共用同一句提示。
+      // mysInfo.checkCode 现在会在「Please login」时给 e 打标，这里据此分开归因。
+      if (e._mysCkInvalid) {
+        e._isReplyed || e.reply(`UID:${e._mysCkInvalid} 的米游社 CK 已失效（米游社返回 Please login），面板更新会一直失败。\n先发【#扫码登录】重新绑定，或发【#刷新ck】续期后再试。`)
+        e._isReplyed = true
+      } else {
+        e._isReplyed || e.reply(['获取角色面板数据失败，请确认角色已在游戏内橱窗展示，并开放了查看详情。设置完毕后请5分钟后再进行请求~', new Button(e).profileList(uid)])
+        e._isReplyed = true
+      }
     } else {
       let ret = {}
       lodash.forEach(player._update, (id) => {
@@ -50,7 +113,7 @@ const ProfileList = {
    * @returns {Promise<boolean|*>}
    */
   async refresh (e) {
-    return await ProfileList.doRefresh(e, false)
+    return await ProfileList.scheduleRefresh(e, false)
   },
 
   /**
@@ -59,7 +122,7 @@ const ProfileList = {
    * @returns {Promise<boolean|*>}
    */
   async refreshMys (e) {
-    return await ProfileList.doRefresh(e, true)
+    return await ProfileList.scheduleRefresh(e, true)
   },
 
   /**
@@ -125,10 +188,15 @@ const ProfileList = {
       let profile = profiles[id]
       let char = profile.char
       let tmp = char.getData('id,face,name,abbr,element,star')
+      if (char.displayName !== char.name) {
+        tmp.name = char.displayName
+        tmp.abbr = char.displayName
+      }
       let imgs = char.getImgs(profile.costume)
       tmp.face = imgs.qFace || imgs.face
       tmp.level = profile.level || 1
       tmp.cons = profile.cons
+      tmp.exCons = profile.exCons
       tmp.isNew = 0
       if (newChar[char.name]) {
         tmp.isNew = 1

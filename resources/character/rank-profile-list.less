@@ -139,7 +139,11 @@
 }
 
 .char-name {
-  width: 100px;
+  width: 120px;
+  // 名字最长 5 字（安娜丝塔夏/珊瑚宫心海等）+ 命座徽标 ≈ 106px，100px 会把末字挤到 UID 行上；禁止换行
+  .name {
+    white-space: nowrap;
+  }
 }
 
 .char-talent {

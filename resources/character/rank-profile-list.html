@@ -60,7 +60,7 @@
     </div>
     {{/if}}
     <div class="item-icon char-icon star{{ds.star}}">
-      {{if ds.qqFace}}
+      {{if ds.qqFace && (ds.qqFace.indexOf('http') === 0 || ds.qqFace.indexOf('data:') === 0 || ds.qqFace.indexOf('file:') === 0)}}
       <span class="img" style="background-image:url({{ds.qqFace}})"></span>
       {{else}}
       <span class="img" style="background-image:url({{_res_path}}{{ds.imgs?.face}})"></span>
@@ -75,7 +75,7 @@
     {{/if}}
     <div class="char-info char-name">
       <div class="name">
-        <span class="cons cons-{{ds.cons}}">{{ds.cons}}</span>
+        <span class="cons cons-{{ds.cons}} {{ds.exCons ? 'has-ex-cons' : ''}}">{{ds.cons}}</span>
         <strong>{{ds.sName}}</strong>
       </div>
       <div class="info"> {{ds.uid}}</div>

@@ -8,38 +8,41 @@
 {{/block}}
 
 {{block 'main'}}
-
-<div class="info-box">
-  <div class="head-box type{{bgType}}">
-    <div class="title">{{helpCfg.title||"使用帮助"}}</div>
-    <div class="label">{{helpCfg.subTitle || "Yunzai-Bot & Miao-Plugin"}}</div>
+<%
+  let helpTotal = 0;
+  (helpGroup || []).forEach(function (g) { helpTotal += ((g.list || []).length); });
+%>
+<div class="help-top">
+  <div class="help-top-main">
+    <div class="help-kicker">LUMINA · GUIDE</div>
+    <div class="help-title-main">{{helpCfg.title || "帮助菜单"}}</div>
+    <div class="help-sub">{{helpCfg.subTitle || "Lumina · 荧"}}</div>
+  </div>
+  <div class="help-stats">
+    <div class="help-stat"><b>{{helpGroup.length}}</b><span>分组</span></div>
+    <div class="help-stat-sep"></div>
+    <div class="help-stat"><b>{{helpTotal}}</b><span>条指令</span></div>
   </div>
 </div>
 
-{{each helpGroup group}}
-{{set len = group?.list?.length || 0 }}
-<div class="cont-box">
-  <div class="help-group">{{group.group}}</div>
-  {{if len > 0}}
-  <div class="help-table">
-    <div class="tr">
-      {{each group.list help idx}}
-      <div class="td">
-        <span class="help-icon" style="{{help.css}}"></span>
-        <strong class="help-title">{{help.title}}</strong>
-        <span class="help-desc">{{help.desc}}</span>
+{{each helpGroup group idx}}
+<section class="help-sec">
+  <div class="help-sec-head">
+    <span class="help-sec-no">{{ idx + 1 < 10 ? '0' + (idx + 1) : idx + 1 }}</span>
+    <span class="help-sec-title">{{group.group}}</span>
+    <span class="help-sec-count">{{group.list.length || 0}}</span>
+  </div>
+  <div class="help-grid">
+    {{each group.list help}}
+    <div class="help-card">
+      <span class="help-icon" style="{{help.css}}"></span>
+      <div class="help-card-body">
+        <div class="help-title">{{help.title}}</div>
+        <div class="help-desc">{{help.desc}}</div>
       </div>
-      {{if idx%colCount === colCount-1 && idx>0 && idx< len-1}}
     </div>
-    <div class="tr">
-      {{/if}}
-      {{/each}}
-      <% for(let i=(len-1)%colCount; i< colCount-1 ; i++){ %>
-      <div class="td"></div>
-      <% } %>
-    </div>
+    {{/each}}
   </div>
-  {{/if}}
-</div>
+</section>
 {{/each}}
 {{/block}}

@@ -12,7 +12,7 @@
 .group-rank-icon {
   width: 16px;
   height: 16px;
-  background: url("imgs/mark-icon.png");
+  background: url("./imgs/mark-icon.png");
   background-size: auto 100%;
   display: inline-block;
   vertical-align: bottom;
@@ -51,7 +51,7 @@
   width: 24px;
   height: 24px;
   margin: 13px 12px;
-  background: url('imgs/mark-icon.png');
+  background: url('./imgs/mark-icon.png');
   background-size: auto 100%;
   text-align: center;
   font-size: 12px;
@@ -62,7 +62,7 @@
 .char-idx .idx-icon.mode-dmg.idx-1 {
   width: 48px;
   margin: 13px 0;
-  background-image: url('imgs/mark-icon2.png');
+  background-image: url('./imgs/mark-icon2.png');
   color: rgba(0, 0, 0, 0);
   text-shadow: none;
 }
@@ -121,7 +121,11 @@
   line-height: 20px;
 }
 .char-name {
-  width: 100px;
+  width: 120px;
+}
+/* 名字最长 5 字（安娜丝塔夏/珊瑚宫心海等）+ 命座徽标 ≈ 106px，100px 会把末字挤到 UID 行上；禁止换行 */
+.char-name .name {
+  white-space: nowrap;
 }
 .char-talent {
   display: flex;
@@ -337,7 +341,5 @@
   margin-top: 6px;
   font-size: 12px;
   color: #aaa;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
+/*# sourceMappingURL=rank-profile-list.css.map */

@@ -81,6 +81,15 @@
   color: #d3bc8e;
   margin-bottom: 6px;
 }
+/* 通关条件（限时等）：跟在“第 N 间”后面，弱化显示 */
+.tw-cond {
+  margin-left: 8px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.62);
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
 .tw-side {
   display: flex;
   align-items: flex-start;

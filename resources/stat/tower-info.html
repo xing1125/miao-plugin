@@ -43,11 +43,12 @@
     </div>
 
     {{if floor.empty}}
-    <div class="tw-empty">该层敌方阵容暂未公开，开放后本卡自动更新。</div>
-    {{else}}
+    <div class="tw-empty">该层敌方阵容官方未公开（数据源不含该层怪物），以下为各间关卡条件：</div>
+    {{/if}}
     {{each floor.rooms room}}
     <div class="tw-room">
-      <div class="tw-room-no">第 {{room.no}} 间 · 敌人等级 Lv.{{room.level}}</div>
+      <div class="tw-room-no">第 {{room.no}} 间 · 敌人等级 Lv.{{room.level}}{{if room.condText}}<span class="tw-cond">{{room.condText}}</span>{{/if}}</div>
+      {{if !floor.empty}}
       <div class="tw-side">
         <div class="side-label">上半</div>
         <div class="monster-row">
@@ -70,9 +71,9 @@
           {{/each}}
         </div>
       </div>
+      {{/if}}
     </div>
     {{/each}}
-    {{/if}}
   </div>
   {{/each}}
 

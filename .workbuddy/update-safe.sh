@@ -85,6 +85,11 @@ if [ "${1:-}" = "--with-art" ]; then
   else
     echo "    无外网，跳过"
   fi
+  # 插画池去重（不需要外网，独立于补图结果）：把跨落点 md5 重复的图移入回收站。
+  # 只动 miao-res-plus/character-img 与 character-img 的冗余，不碰 profile 看板图 / default 兜底 / 主仓库 tracked 文件。
+  # 幂等，可反复跑；回收站在 temp/miao-img-trash/<时间戳>/，可手工搬回。
+  echo "[+] 插画池去重（md5，移入回收站）"
+  node .workbuddy/miao-img-dedup.mjs --write --json 2>&1 | grep '^DEDUP_SUMMARY=' || echo "    （去重失败，跳过）"
 else
-  echo "[+] 跳过立绘补齐（如需：bash .workbuddy/update-safe.sh --with-art）"
+  echo "[+] 跳过立绘补齐与去重（如需：bash .workbuddy/update-safe.sh --with-art）"
 fi

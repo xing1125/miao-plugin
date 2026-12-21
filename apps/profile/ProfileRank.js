@@ -46,8 +46,13 @@ const CharRank = {
               let member = e.group.pickMember(userInfo.qq)
               if (member?.getAvatarUrl) {
                 let img = await member.getAvatarUrl()
-                if (img) {
-                  tmp.qqFace = img
+                // 兼容微信(ComWeChat)等非 QQ 适配器：头像字段缺失时会返回字符串 "null"/"undefined"，
+                // 直接写入 qqFace 会渲染出 url(null) 空白圆并抢占角色立绘兜底。只接受可加载的 URL。
+                if (typeof img === 'string') {
+                  img = img.trim()
+                  if (/^(https?:\/\/|data:image\/|file:\/\/)/i.test(img)) {
+                    tmp.qqFace = img
+                  }
                 }
               }
             }
@@ -193,14 +198,14 @@ export async function groupRank (e) {
       return await ProfileDetail.render(e, char)
     } else {
       if (mode === 'dmg' && !ProfileDmg.dmgRulePath(char.name, char.game)) {
-        e.reply([`暂无排名：${char.name}暂不支持伤害计算，无法进行排名..`, new Button(e).profile(char)])
+        e.reply([`暂无排名：${char.displayName}暂不支持伤害计算，无法进行排名..`, new Button(e).profile(char)])
       } else {
         e.reply('暂无排名：请通过【#面板】查看角色面板以更新排名信息...')
       }
     }
   } else if (type === 'list') {
     if (mode === 'dmg' && char && !ProfileDmg.dmgRulePath(char.name, char.game)) {
-      e.reply([`暂无排名：${char.name}暂不支持伤害计算，无法进行排名..`, new Button(e).profile(char)])
+      e.reply([`暂无排名：${char.displayName}暂不支持伤害计算，无法进行排名..`, new Button(e).profile(char)])
     } else {
       let uids = []
       if (char) {
@@ -243,7 +248,7 @@ export async function resetRank (e) {
       return true
     }
     charId = char.id
-    charName = char.name
+    charName = char.displayName
   }
   await ProfileRank.resetRank(groupId, charId, game)
   e.reply([`本群${charName}排名已重置...`, name ? new Button(e).profile(char) : ''])
